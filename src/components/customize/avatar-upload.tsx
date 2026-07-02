@@ -3,6 +3,7 @@
 import { useState, useRef } from "react";
 import { Camera, Loader2, Upload } from "lucide-react";
 import type { AppUser } from "@/types/database";
+import { uploadProfileImage } from "@/lib/cloudinary-client";
 
 export function AvatarUpload({
   user,
@@ -30,25 +31,16 @@ export function AvatarUpload({
     setPreview(URL.createObjectURL(file));
     setPending(true);
 
-    const fd = new FormData();
-    fd.append("file", file);
-    fd.append("kind", "avatar");
-
     try {
-      const response = await fetch("/api/profile/image", {
-        method: "POST",
-        body: fd,
-      });
-      const res = await response.json().catch(() => null) as { ok?: boolean; message?: string; url?: string } | null;
-
-      if (response.ok && res?.ok && res.url) {
-        setPreview(null);
-        onUpdate(res.url);
-      } else {
-        setError(res?.message ?? "Erro ao enviar imagem.");
-      }
-    } catch {
-      setError("Erro ao enviar imagem.");
+      const url = await uploadProfileImage(file, "avatar");
+      setPreview(null);
+      onUpdate(url);
+    } catch (uploadError) {
+      setError(
+        uploadError instanceof Error
+          ? uploadError.message
+          : "Erro ao enviar imagem.",
+      );
     } finally {
       setPending(false);
     }

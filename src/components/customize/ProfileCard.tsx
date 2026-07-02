@@ -3,6 +3,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import { Camera, Check, ExternalLink, Loader2, Pencil, User, X } from "lucide-react";
 import type { AppUser } from "@/types/database";
+import { uploadProfileImage } from "@/lib/cloudinary-client";
 
 export default function ProfileCard({
   user,
@@ -58,23 +59,19 @@ export default function ProfileCard({
       return;
     }
     setUploading(true);
-    const fd = new FormData();
-    fd.append("file", f);
-    fd.append("kind", field === "avatar_url" ? "avatar" : "banner");
     try {
-      const response = await fetch("/api/profile/image", {
-        method: "POST",
-        body: fd,
-      });
-      const result = await response.json().catch(() => null) as { ok?: boolean; message?: string; url?: string } | null;
-      if (!response.ok || !result?.ok || !result.url) {
-        pushToast({ id: String(Date.now()), type: "error", msg: result?.message || "Erro ao enviar imagem" });
-        return;
-      }
-      setUser((current) => ({ ...current, [field]: result.url }));
+      const url = await uploadProfileImage(f, isAvatar ? "avatar" : "banner");
+      setUser((current) => ({ ...current, [field]: url }));
       pushToast({ id: String(Date.now()), type: "success", msg: field === "avatar_url" ? "Avatar atualizado" : "Banner atualizado" });
-    } catch {
-      pushToast({ id: String(Date.now()), type: "error", msg: "Erro ao enviar imagem" });
+    } catch (uploadError) {
+      pushToast({
+        id: String(Date.now()),
+        type: "error",
+        msg:
+          uploadError instanceof Error
+            ? uploadError.message
+            : "Erro ao enviar imagem",
+      });
     } finally {
       setUploading(false);
     }

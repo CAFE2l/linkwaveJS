@@ -73,6 +73,7 @@ export function ThemeProviderShell({
     "--ut-avatar-led": t.avatar_led_color,
     "--ut-banner-led": t.banner_led_color,
     "--ut-font": getFontFamily(t.font_style),
+    "--ut-font-weight": getFontWeight(t.font_weight),
     "--ut-card-glass-bg": glass.bg,
     "--ut-card-glass-border": glass.border,
     "--ut-card-glass-shadow": glass.shadow,
@@ -86,6 +87,7 @@ export function ThemeProviderShell({
           background: "var(--ut-bg)",
           backgroundSize: "var(--ut-bg-size, 100%)",
           minHeight: compact ? undefined : "100vh",
+          fontStyle: t.font_italic ? "italic" : "normal",
         }}
       >
         {children}
@@ -111,8 +113,19 @@ function getFontFamily(style: string): string {
     nunito: "'Nunito', sans-serif",
     mono: "monospace",
     serif: "Georgia, serif",
+    system: "Inter, ui-sans-serif, system-ui, sans-serif",
+    rounded: "ui-rounded, 'Nunito', system-ui, sans-serif",
   };
   return map[style] ?? map.space;
+}
+
+function getFontWeight(weight: UserThemeConfig["font_weight"]): number {
+  return {
+    regular: 400,
+    medium: 500,
+    bold: 700,
+    black: 900,
+  }[weight];
 }
 
 function generateKeyframes(t: UserThemeConfig): string {

@@ -14,6 +14,7 @@ import {
   Sparkle,
   Square,
   TriangleAlert,
+  Type,
   UserRound,
   WandSparkles,
 } from "lucide-react";
@@ -820,6 +821,92 @@ export function CustomizePanel({
                 label="Glow nos botões"
                 description="Brilho suave ao redor dos links"
                 onChange={(checked) => updateTheme({ button_glow: checked })}
+              />
+            </div>
+          </CollapsibleSection>
+
+          {/* ─── 5. Typography ─── */}
+          <CollapsibleSection
+            icon={Type}
+            title="Tipografia"
+            description="Fonte, peso, estilo e cores dos textos."
+            delay="200ms"
+          >
+            <div className="space-y-5">
+              <div>
+                <p className="mb-2 text-sm font-black text-ocean">Família da fonte</p>
+                <div className="grid gap-2 sm:grid-cols-2">
+                  {[
+                    ["nunito", "Nunito", "Amigável e arredondada"],
+                    ["space", "Space Grotesk", "Moderna e geométrica"],
+                    ["system", "Sistema", "Limpa e familiar"],
+                    ["rounded", "Rounded", "Suave e descontraída"],
+                    ["serif", "Serif", "Clássica e editorial"],
+                    ["mono", "Mono", "Técnica e digital"],
+                  ].map(([font, label, description]) => (
+                    <ChoiceButton
+                      key={font}
+                      selected={theme.font_style === font}
+                      label={label}
+                      description={description}
+                      onClick={() =>
+                        updateTheme({
+                          font_style: font as UserThemeConfig["font_style"],
+                        })
+                      }
+                    />
+                  ))}
+                </div>
+              </div>
+
+              <div>
+                <p className="mb-2 text-xs font-bold text-ocean/60">Peso da fonte</p>
+                <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+                  {[
+                    ["regular", "Regular"],
+                    ["medium", "Médio"],
+                    ["bold", "Bold"],
+                    ["black", "Black"],
+                  ].map(([weight, label]) => (
+                    <Toggle
+                      key={weight}
+                      selected={theme.font_weight === weight}
+                      label={label}
+                      onClick={() =>
+                        updateTheme({
+                          font_weight:
+                            weight as UserThemeConfig["font_weight"],
+                        })
+                      }
+                    />
+                  ))}
+                </div>
+              </div>
+
+              <div className="grid gap-3 sm:grid-cols-2">
+                <ColorPicker
+                  label="Cor dos títulos"
+                  value={theme.text_color_primary}
+                  onChange={(color) =>
+                    updateTheme({ text_color_primary: color })
+                  }
+                />
+                <ColorPicker
+                  label="Cor dos textos auxiliares"
+                  value={theme.text_color_secondary}
+                  onChange={(color) =>
+                    updateTheme({ text_color_secondary: color })
+                  }
+                />
+              </div>
+
+              <SettingSwitch
+                checked={theme.font_italic}
+                label="Texto em itálico"
+                description="Inclina os textos do perfil e dos cards"
+                onChange={(checked) =>
+                  updateTheme({ font_italic: checked })
+                }
               />
             </div>
           </CollapsibleSection>

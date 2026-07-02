@@ -86,6 +86,7 @@ export function PublicLinkButton({ link }: { link: Link }) {
         color: "var(--ut-text-primary, #0b1829)",
         borderColor: "var(--ut-link-border, rgba(255,255,255,.12))",
         background: "var(--ut-link-bg, rgba(20,30,50,.18))",
+        fontStyle: theme?.font_italic ? "italic" : "normal",
         backdropFilter: "blur(var(--ut-link-blur, 14px)) saturate(160%)",
         WebkitBackdropFilter: "blur(var(--ut-link-blur, 14px)) saturate(160%)",
       }}
@@ -94,7 +95,10 @@ export function PublicLinkButton({ link }: { link: Link }) {
       {renderIcon()}
 
       <span className="min-w-0 flex-1">
-        <span className="block truncate text-[0.95rem] font-black leading-tight tracking-normal [text-shadow:0_1px_3px_rgba(0,0,0,0.4)]">
+        <span
+          className="block truncate text-[0.95rem] leading-tight tracking-normal [text-shadow:0_1px_3px_rgba(0,0,0,0.4)]"
+          style={{ fontWeight: "var(--ut-font-weight, 900)" }}
+        >
           {link.title}
         </span>
         <span

@@ -105,7 +105,9 @@ export type UserThemeConfig = {
   enable_background_bubbles: boolean;
   enable_led_glow: boolean;
   enable_particles: boolean;
-  font_style: "space" | "nunito" | "mono" | "serif";
+  font_style: "space" | "nunito" | "mono" | "serif" | "system" | "rounded";
+  font_weight: "regular" | "medium" | "bold" | "black";
+  font_italic: boolean;
   avatar_led_color: string;
   avatar_ring_style: "gradient" | "solid" | "none";
   banner_led_color: string;
@@ -147,6 +149,8 @@ export const DEFAULT_USER_THEME: UserThemeConfig = {
   enable_led_glow: true,
   enable_particles: false,
   font_style: "nunito",
+  font_weight: "black",
+  font_italic: false,
   avatar_led_color: "#4CAF50",
   avatar_ring_style: "gradient",
   banner_led_color: "#ffffff",

@@ -215,7 +215,7 @@ export function PublicProfileView({
               />
 
               <h1
-                className={`font-black leading-tight tracking-tight drop-shadow-sm ${
+                className={`leading-tight tracking-tight drop-shadow-sm ${
                   isPreview
                     ? "mt-2.5 text-xl"
                   : "mt-3 text-2xl sm:text-[1.75rem]"
@@ -224,6 +224,7 @@ export function PublicProfileView({
                   textShadow: hasGradientBanner
                     ? "0 2px 12px rgba(0,0,0,0.72)"
                     : undefined,
+                  fontWeight: "var(--ut-font-weight, 900)",
                 }}
               >
                 {user.name || user.username}

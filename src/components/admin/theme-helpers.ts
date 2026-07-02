@@ -57,6 +57,8 @@ export const FONT_STYLES: Record<string, { label: string; family: string }> = {
   nunito: { label: "Nunito", family: "'Nunito', sans-serif" },
   mono: { label: "Mono", family: "monospace" },
   serif: { label: "Serif", family: "Georgia, serif" },
+  system: { label: "Sistema", family: "Inter, system-ui, sans-serif" },
+  rounded: { label: "Rounded", family: "ui-rounded, 'Nunito', sans-serif" },
 };
 
 export const CARD_STYLES: Record<string, string> = {

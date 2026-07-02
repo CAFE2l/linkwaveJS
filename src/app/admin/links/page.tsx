@@ -1,10 +1,12 @@
 import { getAdminLinks } from "@/lib/actions/admin";
 import { AdminLinksTable } from "@/components/admin/links-table";
+import { listIconsAction } from "@/lib/actions/icons";
 
 export const metadata = { title: "Links | Admin" };
 
 export default async function AdminLinksPage() {
   const links = await getAdminLinks();
+  const icons = await listIconsAction();
 
   return (
     <div className="space-y-6 admin-fade-in">
@@ -14,7 +16,7 @@ export default async function AdminLinksPage() {
       </div>
 
       <div className="admin-card overflow-hidden">
-        <AdminLinksTable links={links} />
+        <AdminLinksTable links={links} icons={icons} />
       </div>
     </div>
   );

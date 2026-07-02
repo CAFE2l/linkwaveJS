@@ -1,7 +1,6 @@
 "use client";
 
-import { useMemo, useState, useTransition } from "react";
-import { useRouter } from "next/navigation";
+import { useMemo, useState } from "react";
 import { motion } from "framer-motion";
 import {
   CheckCircle2,
@@ -13,12 +12,6 @@ import {
   TriangleAlert,
   UserRound,
 } from "lucide-react";
-import {
-  createUserAdminAction,
-  deleteUserAdminAction,
-  updateUserAdminAction,
-} from "@/lib/actions/admin";
-import { UserEditDrawer } from "./user-edit-drawer";
 
 export type UserRow = {
   id: string;
@@ -57,13 +50,22 @@ const itemVariants = {
   },
 };
 
-export function AdminUsersTable({ users }: { users: UserRow[] }) {
-  const router = useRouter();
+export function AdminUsersTable({
+  users,
+  feedback,
+  pending,
+  onEdit,
+  onCreate,
+  onDelete,
+}: {
+  users: UserRow[];
+  feedback: { ok: boolean; message: string } | null;
+  pending: boolean;
+  onEdit: (user: UserRow) => void;
+  onCreate: () => void;
+  onDelete: (user: UserRow) => void;
+}) {
   const [query, setQuery] = useState("");
-  const [editing, setEditing] = useState<UserRow | null>(null);
-  const [creating, setCreating] = useState(false);
-  const [pending, startTransition] = useTransition();
-  const [feedback, setFeedback] = useState<{ ok: boolean; message: string } | null>(null);
 
   const filteredUsers = useMemo(() => {
     const normalized = query.trim().toLowerCase();
@@ -74,23 +76,6 @@ export function AdminUsersTable({ users }: { users: UserRow[] }) {
       ),
     );
   }, [query, users]);
-
-  function runAction(action: () => Promise<{ ok: boolean; message: string }>) {
-    setFeedback(null);
-    startTransition(async () => {
-      const result = await action();
-      setFeedback(result);
-      if (result.ok) {
-        setCreating(false);
-        setEditing(null);
-        router.refresh();
-      }
-    });
-  }
-
-  function deleteUser(user: UserRow) {
-    runAction(() => deleteUserAdminAction(user.id));
-  }
 
   return (
     <motion.div variants={containerVariants} initial="hidden" animate="visible">
@@ -106,10 +91,7 @@ export function AdminUsersTable({ users }: { users: UserRow[] }) {
         </label>
         <button
           type="button"
-          onClick={() => {
-            setFeedback(null);
-            setCreating(true);
-          }}
+          onClick={onCreate}
           className="admin-btn admin-btn-primary h-10"
         >
           <Plus size={16} />
@@ -192,18 +174,15 @@ export function AdminUsersTable({ users }: { users: UserRow[] }) {
                     <div className="flex justify-end gap-1">
                       <button
                         type="button"
-                        onClick={() => {
-                          setFeedback(null);
-                        setEditing(user);
-                      }}
-                      className="flex size-8 items-center justify-center rounded-lg text-[rgba(10,22,38,0.5)] transition hover:bg-white/50 hover:text-[#0a1626]"
-                      aria-label={`Editar ${user.username}`}
+                        onClick={() => onEdit(user)}
+                        className="flex size-8 items-center justify-center rounded-lg text-[rgba(10,22,38,0.5)] transition hover:bg-white/50 hover:text-[#0a1626]"
+                        aria-label={`Editar ${user.username}`}
                       >
                         <Pencil size={14} />
                       </button>
                       <button
                         type="button"
-                        onClick={() => deleteUser(user)}
+                        onClick={() => onDelete(user)}
                         disabled={pending || primaryAdmin}
                         className="flex size-8 items-center justify-center rounded-lg text-[rgba(10,22,38,0.4)] transition hover:bg-red-500/10 hover:text-red-600 disabled:cursor-not-allowed disabled:opacity-30"
                         aria-label={`Excluir ${user.username}`}
@@ -225,32 +204,6 @@ export function AdminUsersTable({ users }: { users: UserRow[] }) {
           </tbody>
         </table>
       </div>
-
-      {(creating || editing) && (
-        <UserEditDrawer
-          user={editing}
-          pending={pending}
-          feedback={feedback}
-          onClose={() => {
-            setCreating(false);
-            setEditing(null);
-          }}
-          onSubmit={(draft) => {
-            if (editing) {
-              runAction(() => updateUserAdminAction(editing.id, {
-                name: draft.name,
-                username: draft.username,
-                email: draft.email,
-                role: draft.role,
-                active: draft.active,
-              }));
-            } else {
-              runAction(() => createUserAdminAction(draft));
-            }
-          }}
-          onDelete={(user) => deleteUser(user)}
-        />
-      )}
     </motion.div>
   );
 }

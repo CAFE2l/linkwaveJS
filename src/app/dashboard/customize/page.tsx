@@ -22,7 +22,6 @@ export default async function CustomizePage() {
   const rawLinks: PrismaLink[] = await getPrisma().link.findMany({
     where: { userId: authUser.uid },
     orderBy: { orderPosition: "asc" },
-    take: 4,
   });
 
   const user = {

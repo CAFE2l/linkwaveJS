@@ -9,19 +9,24 @@ import {
   ChevronLeft,
   ChevronRight,
   ExternalLink,
+  Link2,
   Pencil,
   Search,
   Trash2,
   TriangleAlert,
+  Upload,
   UserRound,
   X,
 } from "lucide-react";
+import type { IconInfo } from "@/lib/actions/icons";
 
 export type AdminLinkRow = {
   id: string;
   title: string;
   url: string;
   icon: string | null;
+  icone: string | null;
+  icon_blob: string | null;
   is_custom_icon: boolean;
   user_id: string;
   created_at: string;
@@ -38,11 +43,73 @@ type LinkDraft = {
   title: string;
   url: string;
   icon: string;
+  icon_blob: string | null;
+  is_custom_icon: boolean;
 };
 
 const PAGE_SIZE = 10;
 
-export function AdminLinksTable({ links }: { links: AdminLinkRow[] }) {
+function normalizeIconName(value: string) {
+  return value
+    .replace(/\.[a-z0-9]+$/i, "")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]/g, "");
+}
+
+function findSystemIcon(icons: IconInfo[], name: string | null) {
+  if (!name) return null;
+  const normalized = normalizeIconName(name);
+  return icons.find((icon) => normalizeIconName(icon.name) === normalized) ?? null;
+}
+
+function LinkIconPreview({
+  link,
+  icons,
+  size = "size-8",
+}: {
+  link: Pick<AdminLinkRow, "icon" | "icone" | "icon_blob" | "is_custom_icon">;
+  icons: IconInfo[];
+  size?: string;
+}) {
+  const systemIcon = findSystemIcon(icons, link.icone || link.icon);
+  const src = link.is_custom_icon && link.icon_blob ? link.icon_blob : systemIcon?.path;
+
+  return (
+    <span className={`${size} inline-flex shrink-0 items-center justify-center overflow-hidden rounded-xl border border-white/80 bg-white/55 shadow-sm`}>
+      {src ? (
+        <IconImage key={src} src={src} />
+      ) : (
+        <Link2 className="text-[rgba(10,22,38,0.45)]" size={16} />
+      )}
+    </span>
+  );
+}
+
+function IconImage({ src }: { src: string }) {
+  const [failed, setFailed] = useState(false);
+  if (failed) {
+    return <Link2 className="text-[rgba(10,22,38,0.45)]" size={16} />;
+  }
+  return (
+    // eslint-disable-next-line @next/next/no-img-element
+    <img
+      src={src}
+      alt=""
+      className="size-full object-contain p-1"
+      onError={() => setFailed(true)}
+    />
+  );
+}
+
+export function AdminLinksTable({
+  links,
+  icons,
+}: {
+  links: AdminLinkRow[];
+  icons: IconInfo[];
+}) {
   const router = useRouter();
   const [rows, setRows] = useState(links);
   const [query, setQuery] = useState("");
@@ -207,7 +274,14 @@ export function AdminLinksTable({ links }: { links: AdminLinkRow[] }) {
                     <ExternalLink size={12} className="shrink-0" />
                   </a>
                 </td>
-                <td className="text-xs text-[rgba(10,22,38,0.5)]">{link.is_custom_icon ? "Personalizado" : link.icon || "Padrão"}</td>
+                <td>
+                  <div className="flex items-center gap-2.5">
+                    <LinkIconPreview link={link} icons={icons} />
+                    <span className="max-w-24 truncate text-xs font-medium text-[rgba(10,22,38,0.55)]">
+                      {link.is_custom_icon ? "Personalizado" : link.icone || link.icon || "Padrão"}
+                    </span>
+                  </div>
+                </td>
                 <td className="text-xs text-[rgba(10,22,38,0.5)]">
                   {new Date(link.created_at).toLocaleDateString("pt-BR")}
                 </td>
@@ -276,6 +350,7 @@ export function AdminLinksTable({ links }: { links: AdminLinkRow[] }) {
           link={editing}
           pending={pending}
           feedback={feedback}
+          icons={icons}
           onClose={() => setEditing(null)}
           onSubmit={(draft) => submitEdit(editing, draft)}
         />
@@ -297,20 +372,65 @@ function EditLinkModal({
   link,
   pending,
   feedback,
+  icons,
   onClose,
   onSubmit,
 }: {
   link: AdminLinkRow;
   pending: boolean;
   feedback: { ok: boolean; message: string } | null;
+  icons: IconInfo[];
   onClose: () => void;
   onSubmit: (draft: LinkDraft) => void;
 }) {
   const [draft, setDraft] = useState<LinkDraft>({
     title: link.title,
     url: link.url,
-    icon: link.icon ?? "",
+    icon: link.icone ?? link.icon ?? "",
+    icon_blob: link.icon_blob,
+    is_custom_icon: link.is_custom_icon,
   });
+  const [iconMode, setIconMode] = useState<"system" | "custom">(
+    link.is_custom_icon ? "custom" : "system",
+  );
+  const [fileError, setFileError] = useState("");
+
+  function selectSystemIcon(icon: IconInfo) {
+    setIconMode("system");
+    setFileError("");
+    setDraft({
+      ...draft,
+      icon: icon.name,
+      icon_blob: null,
+      is_custom_icon: false,
+    });
+  }
+
+  function handleCustomIcon(file: File | undefined) {
+    if (!file) return;
+    if (!file.type.startsWith("image/")) {
+      setFileError("Selecione um arquivo de imagem.");
+      return;
+    }
+    if (file.size > 1_000_000) {
+      setFileError("Use uma imagem de até 1 MB.");
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = () => {
+      const result = typeof reader.result === "string" ? reader.result : null;
+      if (!result) return;
+      setDraft({
+        ...draft,
+        icon: "custom",
+        icon_blob: result,
+        is_custom_icon: true,
+      });
+      setIconMode("custom");
+      setFileError("");
+    };
+    reader.readAsDataURL(file);
+  }
 
   return (
     <div className="admin-modal-overlay">
@@ -319,7 +439,7 @@ function EditLinkModal({
           event.preventDefault();
           onSubmit(draft);
         }}
-        className="admin-modal admin-fade-in"
+        className="admin-modal admin-fade-in max-h-[calc(100vh-2rem)] overflow-y-auto admin-scrollbar"
       >
         <button
           type="button"
@@ -353,12 +473,92 @@ function EditLinkModal({
             />
           </AdminField>
           <AdminField label="Ícone">
-            <input
-              value={draft.icon}
-              onChange={(event) => setDraft({ ...draft, icon: event.target.value })}
-              className="admin-input-dark"
-              placeholder="Ex: Instagram, Youtube, link"
-            />
+            <div className="rounded-2xl border border-white/70 bg-white/30 p-3">
+              <div className="flex items-center gap-3">
+                <LinkIconPreview
+                  link={{
+                    icon: draft.icon,
+                    icone: draft.icon,
+                    icon_blob: draft.icon_blob,
+                    is_custom_icon: draft.is_custom_icon,
+                  }}
+                  icons={icons}
+                  size="size-12"
+                />
+                <div className="min-w-0">
+                  <p className="truncate text-sm font-bold text-[#0a1626]">
+                    {draft.is_custom_icon ? "Ícone personalizado" : draft.icon || "Ícone genérico"}
+                  </p>
+                  <p className="text-xs text-[rgba(10,22,38,0.5)]">Preview atual</p>
+                </div>
+              </div>
+
+              <div className="mt-3 flex gap-2">
+                <button
+                  type="button"
+                  onClick={() => setIconMode("system")}
+                  className={`admin-btn !px-3 !py-1.5 text-xs ${iconMode === "system" ? "admin-btn-primary" : "admin-btn-ghost"}`}
+                >
+                  Biblioteca
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setIconMode("custom")}
+                  className={`admin-btn !px-3 !py-1.5 text-xs ${iconMode === "custom" ? "admin-btn-primary" : "admin-btn-ghost"}`}
+                >
+                  Personalizado
+                </button>
+              </div>
+
+              {iconMode === "system" ? (
+                <div className="mt-3 grid max-h-52 grid-cols-5 gap-2 overflow-y-auto pr-1 admin-scrollbar sm:grid-cols-7">
+                  {icons.map((icon) => {
+                    const selected =
+                      !draft.is_custom_icon &&
+                      normalizeIconName(draft.icon) === normalizeIconName(icon.name);
+                    return (
+                      <button
+                        key={icon.path}
+                        type="button"
+                        title={icon.name}
+                        aria-label={`Usar ícone ${icon.name}`}
+                        aria-pressed={selected}
+                        onClick={() => selectSystemIcon(icon)}
+                        className={`flex aspect-square items-center justify-center rounded-xl border p-1.5 transition hover:-translate-y-0.5 hover:bg-white/70 ${
+                          selected
+                            ? "border-cyan-400 bg-cyan-100/70 ring-2 ring-cyan-300/40"
+                            : "border-white/70 bg-white/45"
+                        }`}
+                      >
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img src={icon.path} alt="" className="size-full object-contain" />
+                      </button>
+                    );
+                  })}
+                </div>
+              ) : (
+                <label className="mt-3 flex cursor-pointer items-center gap-3 rounded-xl border-2 border-dashed border-white/80 bg-white/30 p-3 transition hover:bg-white/50">
+                  <span className="flex size-10 items-center justify-center rounded-xl bg-white/55 text-[#238ec2]">
+                    <Upload size={18} />
+                  </span>
+                  <span>
+                    <span className="block text-sm font-bold text-[#0a1626]">
+                      {draft.icon_blob ? "Substituir imagem" : "Enviar imagem"}
+                    </span>
+                    <span className="block text-xs text-[rgba(10,22,38,0.5)]">
+                      PNG, JPG, WebP ou GIF — até 1 MB
+                    </span>
+                  </span>
+                  <input
+                    type="file"
+                    accept="image/*"
+                    className="sr-only"
+                    onChange={(event) => handleCustomIcon(event.target.files?.[0])}
+                  />
+                </label>
+              )}
+              {fileError && <p className="mt-2 text-xs font-semibold text-red-600">{fileError}</p>}
+            </div>
           </AdminField>
         </div>
 

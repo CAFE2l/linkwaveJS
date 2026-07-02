@@ -9,6 +9,8 @@ const updateLinkSchema = z.object({
   title: z.string().trim().min(2, "Informe um título.").max(60, "Use até 60 caracteres."),
   url: z.string().trim().min(4, "Informe uma URL.").max(400, "URL muito longa."),
   icon: z.string().trim().max(80, "Ícone muito longo.").optional().or(z.literal("")),
+  icon_blob: z.string().max(1_500_000, "O ícone personalizado é muito grande.").nullable().optional(),
+  is_custom_icon: z.boolean().optional(),
 });
 
 type Params = {
@@ -50,6 +52,9 @@ export async function PATCH(request: Request, { params }: Params) {
       title: parsed.data.title,
       url: normalizeUrl(parsed.data.url),
       icon: parsed.data.icon || null,
+      icone: parsed.data.icon || null,
+      iconBlob: parsed.data.icon_blob || null,
+      isCustomIcon: parsed.data.is_custom_icon ?? false,
     },
     include: {
       user: {
@@ -68,6 +73,9 @@ export async function PATCH(request: Request, { params }: Params) {
       title: updated.title,
       url: updated.url,
       icon: updated.icon,
+      icone: updated.icone,
+      icon_blob: updated.iconBlob,
+      is_custom_icon: updated.isCustomIcon,
       user_id: updated.userId,
       created_at: updated.createdAt.toISOString(),
       user: {

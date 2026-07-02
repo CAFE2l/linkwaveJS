@@ -2165,6 +2165,14 @@ button, a, input, textarea {
   overflow-y: auto;
 }
 
+@media (min-width: 640px) and (max-width: 1023px) {
+  .admin-drawer { width: 380px; }
+}
+
+@media (min-width: 1024px) {
+  .admin-drawer { width: 480px; }
+}
+
 .admin-drawer-header {
   display: flex;
   align-items: center;

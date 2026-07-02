@@ -10,6 +10,7 @@ import {
   Loader2,
   Palette,
   Save,
+  Smartphone,
   Sparkle,
   Square,
   TriangleAlert,
@@ -26,6 +27,7 @@ import {
 } from "@/types/database";
 import { AvatarUpload } from "./avatar-upload";
 import { BannerUpload } from "./banner-upload";
+import { CustomizePreview } from "./preview";
 
 import { useCustomizeStore } from "./customize-store";
 import type { Link } from "@/types/database";
@@ -865,6 +867,52 @@ export function CustomizePanel({
             )}
           </div>
         </div>
+
+        <aside
+          aria-labelledby="customize-preview-title"
+          className="min-w-0 lg:sticky lg:top-28"
+        >
+          <div className="glass-card-strong overflow-hidden p-3 sm:p-4">
+            <div className="mb-3 flex items-center justify-between gap-3 px-1">
+              <div className="flex items-center gap-3">
+                <span className="flex size-10 items-center justify-center rounded-2xl border border-white/80 bg-white/55 text-ocean shadow-sm backdrop-blur-xl">
+                  <Smartphone size={18} />
+                </span>
+                <div>
+                  <h2
+                    id="customize-preview-title"
+                    className="text-base font-black text-ocean"
+                  >
+                    Preview da página
+                  </h2>
+                  <p className="text-xs font-semibold text-ocean/55">
+                    Atualizado em tempo real
+                  </p>
+                </div>
+              </div>
+              <span className="relative flex size-3" aria-hidden="true">
+                <span className="absolute inline-flex size-full animate-ping rounded-full bg-emerald-400 opacity-50" />
+                <span className="relative inline-flex size-3 rounded-full border-2 border-white bg-emerald-500" />
+              </span>
+            </div>
+
+            <div className="relative mx-auto w-full max-w-[430px] overflow-hidden rounded-[2.25rem] border border-white/80 bg-slate-950 p-1.5 shadow-[0_24px_70px_rgba(8,83,110,0.25)] ring-1 ring-cyan-950/10">
+              <div
+                className="max-h-[min(720px,calc(100vh-12rem))] min-h-[560px] overflow-y-auto overscroll-contain rounded-[1.9rem] [scrollbar-color:rgba(255,255,255,.45)_transparent] [scrollbar-width:thin]"
+                tabIndex={0}
+                aria-label="Prévia rolável da página pública"
+              >
+                <CustomizePreview
+                  user={currentUser}
+                  links={links}
+                  theme={theme}
+                  bio={profile.bio}
+                  embedded
+                />
+              </div>
+            </div>
+          </div>
+        </aside>
       </div>
     </DashboardShell>
   );

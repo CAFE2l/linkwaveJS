@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import { CheckCircle2, Trash2, TriangleAlert, X } from "lucide-react";
 import type { UserRow, UserDraft } from "./users-table";
@@ -33,6 +34,7 @@ const emptyDraft: UserDraft = {
 
 export function UserEditDrawer({
   user,
+  isCreating,
   pending,
   feedback,
   onClose,
@@ -40,27 +42,33 @@ export function UserEditDrawer({
   onDelete,
 }: {
   user: UserRow | null;
+  isCreating?: boolean;
   pending: boolean;
   feedback: { ok: boolean; message: string } | null;
   onClose: () => void;
   onSubmit: (draft: UserDraft) => void;
   onDelete?: (user: UserRow) => void;
 }) {
-  const [draft, setDraft] = useState<UserDraft>(
-    user
-      ? {
-          name: user.name,
-          username: user.username,
-          email: user.email,
-          password: "",
-          role: user.role,
-          active: user.active,
-        }
-      : emptyDraft,
-  );
+  const [draft, setDraft] = useState<UserDraft>(emptyDraft);
   const [showDelete, setShowDelete] = useState(false);
 
+  const isOpen = !!(user || isCreating || showDelete);
   const primaryAdmin = user?.email.toLowerCase() === "gutiajs@gmail.com";
+
+  useEffect(() => {
+    setDraft(
+      user
+        ? {
+            name: user.name,
+            username: user.username,
+            email: user.email,
+            password: "",
+            role: user.role,
+            active: user.active,
+          }
+        : emptyDraft,
+    );
+  }, [user, isCreating]);
 
   function handleSubmit(event: React.FormEvent) {
     event.preventDefault();
@@ -73,9 +81,9 @@ export function UserEditDrawer({
     setShowDelete(false);
   }
 
-  return (
+  const portal = (
     <AnimatePresence>
-      {(user || showDelete) && (
+      {isOpen && (
         <>
           <motion.div
             key="drawer-overlay"
@@ -272,6 +280,9 @@ export function UserEditDrawer({
       )}
     </AnimatePresence>
   );
+
+  if (typeof document === "undefined") return null;
+  return createPortal(portal, document.body);
 }
 
 function DrawerField({ label, children }: { label: string; children: React.ReactNode }) {

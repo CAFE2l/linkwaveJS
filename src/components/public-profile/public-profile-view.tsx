@@ -91,7 +91,7 @@ export function PublicProfileView({
   const isPreview = mode === "preview";
   const isGalaxy = theme.theme_id === "galaxy_led";
   const hasGradientBanner = theme.banner_style === "gradient";
-  const visibleLinks = links.slice(0, isPreview ? 4 : undefined);
+  const visibleLinks = links;
   const pinnedLinks = links.filter((link) => link.pinned).slice(0, 5);
 
   const linksContent =

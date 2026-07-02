@@ -38,17 +38,23 @@ export function ProfileBanner({
 
   return (
     <div
-      className={`group relative isolate w-full overflow-hidden transition-[height] duration-200 ${
+      className={`group relative isolate overflow-hidden transition-[height] duration-200 ${
         isGradient
           ? compact
-            ? "-mx-2.5 -mt-2.5 w-[calc(100%+1.25rem)] rounded-none"
-            : "-mx-3 -mt-3 w-[calc(100%+1.5rem)] rounded-none sm:-mx-4 sm:-mt-4 sm:w-[calc(100%+2rem)]"
+            ? "-mt-2.5 rounded-none [--banner-gutter:0.625rem]"
+            : "-mt-3 rounded-none [--banner-gutter:0.75rem] sm:-mt-4 sm:[--banner-gutter:1rem]"
           : compact
-            ? "h-28 rounded-[1.4rem]"
-            : "h-44 rounded-[1.75rem] sm:h-52"
+            ? "h-28 w-full rounded-[1.4rem]"
+            : "h-44 w-full rounded-[1.75rem] sm:h-52"
       }`}
       style={{
         height: isGradient ? renderedHeight : undefined,
+        width: isGradient
+          ? "calc(100% + (var(--banner-gutter) * 2))"
+          : undefined,
+        marginInline: isGradient
+          ? "calc(var(--banner-gutter) * -1)"
+          : undefined,
         maskImage: isGradient ? mask : undefined,
         WebkitMaskImage: isGradient ? mask : undefined,
         border: isGradient

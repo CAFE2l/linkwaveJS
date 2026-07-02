@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import {
   BarChart3,
+  ChevronDown,
   Crown,
   Eye,
   Link2,
@@ -21,12 +22,16 @@ function MetricCard({
   value: string;
 }) {
   return (
-    <div className="rounded-2xl border border-white/70 bg-white/35 p-3 shadow-sm backdrop-blur-xl">
-      <span className="flex size-8 items-center justify-center rounded-xl border border-white/70 bg-white/45 text-ocean">
-        <Icon size={15} />
+    <div className="min-w-0 rounded-xl border border-white/70 bg-white/35 p-2 shadow-sm backdrop-blur-xl">
+      <span className="flex size-6 items-center justify-center rounded-lg border border-white/70 bg-white/45 text-ocean">
+        <Icon size={12} />
       </span>
-      <p className="mt-2 text-xl font-black text-ocean">{value}</p>
-      <p className="text-[11px] font-bold leading-tight text-ocean/55">{label}</p>
+      <p className="mt-1.5 truncate text-base font-black leading-none text-ocean" title={value}>
+        {value}
+      </p>
+      <p className="mt-1 truncate text-[9px] font-bold leading-none text-ocean/55" title={label}>
+        {label}
+      </p>
     </div>
   );
 }
@@ -87,22 +92,22 @@ export function ProfileAnalytics({
   const hasData = summary.views > 0 || summary.totalClicks > 0;
 
   return (
-    <section className="glass-card-strong p-4" aria-labelledby="profile-analytics-title">
+    <section className="glass-card-strong min-w-0 p-3.5" aria-labelledby="profile-analytics-title">
       <div className="flex items-center gap-2.5">
-        <span className="flex size-9 items-center justify-center rounded-xl border border-white/75 bg-white/45 text-ocean shadow-sm">
-          <BarChart3 size={17} />
+        <span className="flex size-8 shrink-0 items-center justify-center rounded-xl border border-white/75 bg-white/45 text-ocean shadow-sm">
+          <BarChart3 size={15} />
         </span>
-        <div>
-          <h2 id="profile-analytics-title" className="text-sm font-black text-ocean">
+        <div className="min-w-0">
+          <h2 id="profile-analytics-title" className="truncate text-sm font-black text-ocean">
             Estatísticas do perfil
           </h2>
-          <p className="text-[11px] font-semibold text-ocean/50">Atualização automática</p>
+          <p className="truncate text-[10px] font-semibold text-ocean/50">Atualização automática</p>
         </div>
       </div>
 
-      <div className="mt-4 grid grid-cols-3 gap-2">
-        <MetricCard icon={Eye} label="Visualizações" value={summary.views.toLocaleString("pt-BR")} />
-        <MetricCard icon={MousePointerClick} label="Cliques totais" value={summary.totalClicks.toLocaleString("pt-BR")} />
+      <div className="mt-3 grid grid-cols-3 gap-1.5">
+        <MetricCard icon={Eye} label="Views" value={summary.views.toLocaleString("pt-BR")} />
+        <MetricCard icon={MousePointerClick} label="Cliques" value={summary.totalClicks.toLocaleString("pt-BR")} />
         <MetricCard icon={TrendingUp} label="CTR" value={`${summary.ctr.toLocaleString("pt-BR")}%`} />
       </div>
 
@@ -112,13 +117,13 @@ export function ProfileAnalytics({
         </p>
       )}
 
-      <div className="mt-4 rounded-2xl border border-white/65 bg-white/25 p-3">
+      <div className="mt-3 rounded-xl border border-white/65 bg-white/25 p-2.5">
         <p className="flex items-center gap-1.5 text-xs font-black text-ocean">
           <Crown size={13} />
           Link mais acessado
         </p>
         {summary.topLink ? (
-          <div className="mt-2 flex items-center gap-2.5">
+          <div className="mt-2 flex min-w-0 items-center gap-2">
             <AnalyticsIcon item={summary.topLink} />
             <div className="min-w-0">
               <p className="truncate text-xs font-black text-ocean">{summary.topLink.title}</p>
@@ -132,63 +137,71 @@ export function ProfileAnalytics({
         )}
       </div>
 
-      <div className="mt-3 rounded-2xl border border-white/65 bg-white/25 p-3">
-        <p className="text-xs font-black text-ocean">Redes mais clicadas</p>
-        <div className="mt-2 space-y-2">
-          {summary.topSocials.length ? (
-            summary.topSocials.map((social, index) => (
-              <div key={social.id} className="flex items-center gap-2">
-                <span className="w-4 text-[10px] font-black text-ocean/45">{index + 1}º</span>
-                <AnalyticsIcon item={social} />
-                <span className="min-w-0 flex-1 truncate text-xs font-bold text-ocean">{social.title}</span>
-                <span className="text-[10px] font-black text-ocean/50">{social.clicks}</span>
-              </div>
-            ))
-          ) : (
-            <p className="text-xs font-semibold text-ocean/45">Sem redes clicadas.</p>
-          )}
-        </div>
-      </div>
-
-      <div className="mt-3 rounded-2xl border border-white/65 bg-white/25 p-3">
-        <p className="text-xs font-black text-ocean">Visualizações — últimos 7 dias</p>
-        <div className="mt-3 flex h-24 items-end justify-between gap-1.5" aria-label="Gráfico de visualizações dos últimos sete dias">
-          {summary.lastSevenDays.map((day) => (
-            <div key={day.date} className="flex h-full min-w-0 flex-1 flex-col items-center justify-end gap-1">
-              <span className="text-[9px] font-black text-ocean/55">{day.views}</span>
-              <span
-                className="w-full min-h-1 rounded-t-md bg-gradient-to-t from-blue-500 to-cyan-300 shadow-[0_0_10px_rgba(34,211,238,.35)]"
-                style={{ height: `${Math.max((day.views / maxViews) * 58, 4)}px` }}
-              />
-              <span className="text-[8px] font-bold uppercase text-ocean/45">{day.label}</span>
+      <details className="group mt-3 overflow-hidden rounded-xl border border-white/65 bg-white/20">
+        <summary className="flex cursor-pointer list-none items-center justify-between px-3 py-2.5 text-xs font-black text-ocean marker:hidden [&::-webkit-details-marker]:hidden">
+          Ver detalhes
+          <ChevronDown size={14} className="transition group-open:rotate-180" />
+        </summary>
+        <div className="space-y-3 border-t border-white/45 p-2.5">
+          <div>
+            <p className="text-xs font-black text-ocean">Redes mais clicadas</p>
+            <div className="mt-2 space-y-2">
+              {summary.topSocials.length ? (
+                summary.topSocials.map((social, index) => (
+                  <div key={social.id} className="flex min-w-0 items-center gap-2">
+                    <span className="w-4 shrink-0 text-[10px] font-black text-ocean/45">{index + 1}º</span>
+                    <AnalyticsIcon item={social} />
+                    <span className="min-w-0 flex-1 truncate text-xs font-bold text-ocean">{social.title}</span>
+                    <span className="shrink-0 text-[10px] font-black text-ocean/50">{social.clicks}</span>
+                  </div>
+                ))
+              ) : (
+                <p className="text-xs font-semibold text-ocean/45">Sem redes clicadas.</p>
+              )}
             </div>
-          ))}
-        </div>
-      </div>
+          </div>
 
-      <div className="mt-3 rounded-2xl border border-white/65 bg-white/25 p-3">
-        <p className="text-xs font-black text-ocean">Cliques por link</p>
-        <div className="mt-3 space-y-2.5">
-          {summary.clicksByLink.length ? (
-            summary.clicksByLink.map((link) => (
-              <div key={link.id}>
-                <div className="mb-1 flex items-center justify-between gap-2 text-[10px] font-bold text-ocean/60">
-                  <span className="truncate">{link.title}</span>
-                  <span>{link.clicks}</span>
-                </div>
-                <div className="h-2 overflow-hidden rounded-full bg-white/35">
-                  <div
-                    className="h-full rounded-full bg-gradient-to-r from-cyan-400 to-blue-500 shadow-[0_0_8px_rgba(14,165,233,.4)]"
-                    style={{ width: `${Math.max((link.clicks / maxClicks) * 100, 4)}%` }}
+          <div className="rounded-xl border border-white/50 bg-white/20 p-2.5">
+            <p className="truncate text-[11px] font-black text-ocean">Visualizações — 7 dias</p>
+            <div className="mt-2 flex h-20 items-end justify-between gap-1" aria-label="Gráfico de visualizações dos últimos sete dias">
+              {summary.lastSevenDays.map((day) => (
+                <div key={day.date} className="flex h-full min-w-0 flex-1 flex-col items-center justify-end gap-1">
+                  <span className="text-[8px] font-black text-ocean/55">{day.views}</span>
+                  <span
+                    className="min-h-1 w-full rounded-t bg-gradient-to-t from-blue-500 to-cyan-300"
+                    style={{ height: `${Math.max((day.views / maxViews) * 48, 4)}px` }}
                   />
+                  <span className="text-[7px] font-bold uppercase text-ocean/45">{day.label}</span>
                 </div>
-              </div>
-            ))
-          ) : (
-            <p className="text-xs font-semibold text-ocean/45">Nenhum clique registrado.</p>
-          )}
+              ))}
+            </div>
+          </div>
+
+          <div>
+            <p className="text-xs font-black text-ocean">Cliques por link</p>
+            <div className="mt-2 space-y-2">
+              {summary.clicksByLink.length ? (
+                summary.clicksByLink.map((link) => (
+                  <div key={link.id}>
+                    <div className="mb-1 flex min-w-0 items-center justify-between gap-2 text-[10px] font-bold text-ocean/60">
+                      <span className="min-w-0 truncate">{link.title}</span>
+                      <span className="shrink-0">{link.clicks}</span>
+                    </div>
+                    <div className="h-1.5 overflow-hidden rounded-full bg-white/35">
+                      <div
+                        className="h-full rounded-full bg-gradient-to-r from-cyan-400 to-blue-500"
+                        style={{ width: `${Math.max((link.clicks / maxClicks) * 100, 4)}%` }}
+                      />
+                    </div>
+                  </div>
+                ))
+              ) : (
+                <p className="text-xs font-semibold text-ocean/45">Nenhum clique registrado.</p>
+              )}
+            </div>
+          </div>
         </div>
-      </div>
+      </details>
     </section>
   );
 }

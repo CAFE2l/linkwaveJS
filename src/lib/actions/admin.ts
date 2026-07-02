@@ -7,6 +7,7 @@ import { getPrisma } from "@/lib/db/prisma";
 import { getAdminAuth } from "@/lib/firebase/admin";
 import { getCurrentUser } from "@/lib/firebase/auth-server";
 import { usernameSchema } from "@/lib/validations/auth";
+import { DEFAULT_USER_THEME, type UserThemeConfig } from "@/types/database";
 
 const PRIMARY_ADMIN_EMAIL = "gutiajs@gmail.com";
 
@@ -343,6 +344,58 @@ export async function resetUserThemeAction(userId: string): Promise<ActionState>
   return { ok: true, message: "Tema resetado para o padrão." };
 }
 
+type AdminThemePreviewData = {
+  user: { name: string; username: string; avatar_url: string | null; banner_url: string | null } | null;
+  bio: string | null;
+  pinnedLinks: Array<{ id: string; title: string; url: string; icon: string | null }>;
+  config: UserThemeConfig;
+};
+
+export async function getAdminThemePreview(userId: string): Promise<AdminThemePreviewData> {
+  await requireAdmin();
+
+  const [userRecord, profile, links] = await Promise.all([
+    getPrisma().user.findUnique({
+      where: { id: userId },
+      select: { name: true, username: true, avatarUrl: true, bannerUrl: true, themeJson: true },
+    }),
+    getPrisma().profile.findFirst({
+      where: { userId },
+      select: { bio: true },
+    }),
+    getPrisma().link.findMany({
+      where: { userId, pinned: true },
+      orderBy: { orderPosition: "asc" },
+      select: { id: true, title: true, url: true, icon: true },
+      take: 4,
+    }),
+  ]);
+
+  if (!userRecord) throw new Error("User not found");
+
+  const config: UserThemeConfig = {
+    ...DEFAULT_USER_THEME,
+    ...(userRecord.themeJson as Partial<UserThemeConfig>),
+  };
+
+  return {
+    user: {
+      name: userRecord.name,
+      username: userRecord.username,
+      avatar_url: userRecord.avatarUrl,
+      banner_url: userRecord.bannerUrl,
+    },
+    bio: profile?.bio ?? null,
+    pinnedLinks: links.map((l) => ({
+      id: l.id,
+      title: l.title,
+      url: l.url,
+      icon: l.icon,
+    })),
+    config,
+  };
+}
+
 export async function getAdminThemes() {
   await requireAdmin();
   const users = await getPrisma().user.findMany({
@@ -352,17 +405,17 @@ export async function getAdminThemes() {
   });
 
   return users
+    .filter(
+      (u) =>
+        u.themeJson &&
+        typeof u.themeJson === "object" &&
+        Object.keys(u.themeJson as Record<string, unknown>).length > 0,
+    )
     .map((u) => ({
       id: u.id,
       username: u.username,
       email: u.email,
-      theme_json: u.themeJson,
+      theme_json: u.themeJson as Record<string, unknown>,
       created_at: u.createdAt.toISOString(),
-    }))
-    .filter(
-      (user) =>
-        user.theme_json &&
-        typeof user.theme_json === "object" &&
-        Object.keys(user.theme_json as Record<string, unknown>).length > 0,
-    );
+    }));
 }

@@ -1,15 +1,21 @@
 "use client";
 
-import { useTransition } from "react";
 import { motion } from "framer-motion";
-import { RotateCcw } from "lucide-react";
-import { resetUserThemeAction } from "@/lib/actions/admin";
+import { Eye, Palette, Type, Link2, SquareDashed, Shapes } from "lucide-react";
+import {
+  THEME_NAMES,
+  FONT_STYLES,
+  CARD_STYLES,
+  ICON_STYLES,
+  BG_TYPES,
+  BANNER_STYLES,
+} from "./theme-helpers";
 
-type ThemeRow = {
+export type ThemeRow = {
   id: string;
   username: string;
   email: string;
-  theme_json: unknown;
+  theme_json: Record<string, unknown>;
   created_at: string;
 };
 
@@ -30,29 +36,46 @@ const itemVariants = {
   },
 };
 
-export function AdminThemesTable({ themes }: { themes: ThemeRow[] }) {
+function Badge({ children }: { children: React.ReactNode }) {
   return (
-    <motion.div className="overflow-x-auto admin-scrollbar" variants={containerVariants} initial="hidden" animate="visible">
-      <table className="admin-table min-w-[600px]">
+    <span className="inline-flex items-center gap-1 rounded-full border border-white/50 bg-white/35 px-2.5 py-1 text-[11px] font-semibold text-[rgba(10,22,38,0.7)]">
+      {children}
+    </span>
+  );
+}
+
+export function AdminThemesTable({
+  themes,
+  onPreview,
+}: {
+  themes: ThemeRow[];
+  onPreview: (theme: ThemeRow) => void;
+}) {
+  return (
+    <motion.div
+      className="overflow-x-auto admin-scrollbar"
+      variants={containerVariants}
+      initial="hidden"
+      animate="visible"
+    >
+      <table className="admin-table min-w-[720px]">
         <thead>
           <tr>
             <th>Usuário</th>
             <th>Email</th>
-            <th>Tema</th>
+            <th>Configuração</th>
             <th className="text-right">Ações</th>
           </tr>
         </thead>
         <tbody>
           {themes.map((item) => (
-            <motion.tr key={item.id} variants={itemVariants}>
-              <ThemeRowContent item={item} />
-            </motion.tr>
+            <ThemeRowContent key={item.id} item={item} onPreview={onPreview} />
           ))}
           {themes.length === 0 && (
             <tr>
-                <td colSpan={4} className="px-6 py-12 text-center text-sm text-[rgba(10,22,38,0.5)]">
-                  Nenhum tema personalizado encontrado.
-                </td>
+              <td colSpan={4} className="px-6 py-12 text-center text-sm text-[rgba(10,22,38,0.5)]">
+                Nenhum tema personalizado encontrado.
+              </td>
             </tr>
           )}
         </tbody>
@@ -61,44 +84,76 @@ export function AdminThemesTable({ themes }: { themes: ThemeRow[] }) {
   );
 }
 
-function ThemeRowContent({ item }: { item: ThemeRow }) {
-  const [pending, startReset] = useTransition();
+function ThemeRowContent({
+  item,
+  onPreview,
+}: {
+  item: ThemeRow;
+  onPreview: (theme: ThemeRow) => void;
+}) {
+  const t = item.theme_json;
 
-  function handleReset() {
-    if (!confirm("Resetar tema deste usuário?")) return;
-    startReset(async () => {
-      await resetUserThemeAction(item.id);
-    });
-  }
-
-  const themeStr = JSON.stringify(item.theme_json, null, 1);
+  const themeName = THEME_NAMES[t.theme_id as string] ?? "Personalizado";
+  const fontLabel = FONT_STYLES[t.font_style as string]?.label ?? "—";
+  const cardLabel = CARD_STYLES[t.card_glass_style as string] ?? "—";
+  const iconLabel = ICON_STYLES[t.icon_style as string] ?? "—";
+  const bgType = BG_TYPES[t.background_type as string] ?? null;
+  const bannerType = BANNER_STYLES[t.banner_style as string] ?? null;
 
   return (
-    <>
+    <motion.tr variants={itemVariants}>
       <td>
         <span className="font-medium text-[#0a1626]">@{item.username}</span>
       </td>
       <td className="text-[rgba(10,22,38,0.6)]">{item.email}</td>
       <td>
-        <details className="group">
-        <summary className="cursor-pointer text-xs font-medium text-[rgba(10,22,38,0.5)] transition hover:text-[#0a1626]">
-          Ver configuração
-        </summary>
-        <pre className="mt-2 max-h-32 overflow-auto rounded-lg bg-white/40 p-2 text-[10px] text-[rgba(10,22,38,0.5)] admin-scrollbar">
-            {themeStr}
-          </pre>
-        </details>
+        <div className="flex flex-wrap gap-1.5">
+          <Badge>
+            <Palette size={11} />
+            {themeName}
+          </Badge>
+          {fontLabel !== "—" && (
+            <Badge>
+              <Type size={11} />
+              {fontLabel}
+            </Badge>
+          )}
+          {cardLabel !== "—" && (
+            <Badge>
+              <SquareDashed size={11} />
+              {cardLabel}
+            </Badge>
+          )}
+          {iconLabel !== "—" && (
+            <Badge>
+              <Shapes size={11} />
+              {iconLabel}
+            </Badge>
+          )}
+          {bgType && (
+            <Badge>
+              <Palette size={11} />
+              {bgType}
+            </Badge>
+          )}
+          {bannerType && (
+            <Badge>
+              <Palette size={11} />
+              {bannerType}
+            </Badge>
+          )}
+        </div>
       </td>
       <td className="text-right">
         <button
-          onClick={handleReset}
-          disabled={pending}
+          type="button"
+          onClick={() => onPreview(item)}
           className="admin-btn admin-btn-ghost !px-3 !py-1.5 text-xs"
         >
-          <RotateCcw size={13} />
-          Resetar
+          <Eye size={13} />
+          Ver configuração
         </button>
       </td>
-    </>
+    </motion.tr>
   );
 }

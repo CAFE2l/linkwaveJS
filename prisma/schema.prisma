@@ -18,9 +18,10 @@ model User {
   active    Boolean  @default(true)
   createdAt DateTime @default(now()) @map("created_at")
 
-  profiles Profile[]
-  links    Link[]
-  clicks   Click[]
+  profiles     Profile[]
+  links        Link[]
+  clicks       Click[]
+  profileViews ProfileView[]
 
   @@map("users")
 }
@@ -57,7 +58,7 @@ model Link {
   orderPosition Int      @default(0) @map("order_position")
   createdAt     DateTime @default(now()) @map("created_at")
 
-  user  User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user   User    @relation(fields: [userId], references: [id], onDelete: Cascade)
   clicks Click[]
 
   @@map("links")
@@ -70,12 +71,27 @@ model Click {
   ipAddress String?  @map("ip_address")
   country   String?
   city      String?
+  eventType String   @default("link_click") @map("event_type")
   createdAt DateTime @default(now()) @map("created_at")
 
   link Link @relation(fields: [linkId], references: [id], onDelete: Cascade)
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@map("clicks")
+}
+
+model ProfileView {
+  id        String   @id @default(uuid()) @db.Uuid
+  userId    String   @map("user_id")
+  ipAddress String?  @map("ip_address")
+  country   String?
+  city      String?
+  createdAt DateTime @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+  @@map("profile_views")
 }
 
 model RegistrationRateLimit {

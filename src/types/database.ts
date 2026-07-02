@@ -98,7 +98,7 @@ export type UserThemeConfig = {
   button_glow: boolean;
   border_color: string;
   link_glow_color: string;
-  link_hover_effect: "lift" | "glow" | "scale" | "shake" | "none";
+  link_hover_effect: "lift" | "glow" | "scale" | "shake" | "boom" | "none";
   link_style: "rounded" | "pill" | "glass" | "led";
   transition_effect: "none" | "fade" | "slide" | "zoom" | "float";
   enable_animations: boolean;

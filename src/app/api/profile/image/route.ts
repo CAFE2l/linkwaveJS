@@ -28,10 +28,10 @@ export async function POST(request: Request) {
     return NextResponse.json({ ok: false, message: "Use uma imagem PNG, JPEG ou WebP." }, { status: 400 });
   }
 
-  const maxSize = kind === "avatar" ? 2 * 1024 * 1024 : 4 * 1024 * 1024;
+  const maxSize = kind === "avatar" ? 5 * 1024 * 1024 : 10 * 1024 * 1024;
   if (file.size > maxSize) {
     return NextResponse.json(
-      { ok: false, message: kind === "avatar" ? "O avatar deve ter no máximo 2MB." : "O banner deve ter no máximo 4MB." },
+      { ok: false, message: kind === "avatar" ? "O avatar deve ter no máximo 5MB." : "O banner deve ter no máximo 10MB." },
       { status: 400 },
     );
   }

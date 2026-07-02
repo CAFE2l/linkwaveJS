@@ -44,6 +44,19 @@ export default function ProfileCard({
   ) {
     const f = e.target.files?.[0];
     if (!f) return;
+    const isAvatar = field === "avatar_url";
+    const maxSize = isAvatar ? 5 * 1024 * 1024 : 10 * 1024 * 1024;
+    if (f.size > maxSize) {
+      pushToast({
+        id: String(Date.now()),
+        type: "error",
+        msg: isAvatar
+          ? "O avatar deve ter no máximo 5MB."
+          : "O banner deve ter no máximo 10MB.",
+      });
+      e.target.value = "";
+      return;
+    }
     setUploading(true);
     const fd = new FormData();
     fd.append("file", f);

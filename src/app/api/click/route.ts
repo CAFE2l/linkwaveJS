@@ -6,6 +6,7 @@ import { getPrisma } from "@/lib/db/prisma";
 const schema = z.object({
   linkId: z.string().uuid(),
   userId: z.string().min(1),
+  eventType: z.enum(["link_click", "social_click"]).default("link_click"),
 });
 
 export async function POST(request: Request) {
@@ -25,6 +26,7 @@ export async function POST(request: Request) {
           headerStore.get("x-real-ip"),
         country: headerStore.get("x-vercel-ip-country"),
         city: headerStore.get("x-vercel-ip-city"),
+        eventType: parsed.data.eventType,
       },
     });
   } catch {

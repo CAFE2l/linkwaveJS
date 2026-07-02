@@ -11,6 +11,8 @@ import Toast, { ToastObj } from "./Toast";
 import { logoutAction } from "@/lib/actions/auth";
 import { Footer } from "@/components/landing/footer";
 import type { AppUser, Link as DbLink } from "@/types/database";
+import type { ProfileAnalyticsSummary } from "@/lib/analytics/profile-summary";
+import { ProfileAnalytics } from "./profile-analytics";
 
 export default function FullDashboard({
   initialUser,
@@ -18,12 +20,14 @@ export default function FullDashboard({
   initialClicks,
   initialIcons,
   initialBio,
+  initialAnalytics,
 }: {
   initialUser: AppUser;
   initialLinks: DbLink[];
   initialClicks?: number;
   initialIcons: string[];
   initialBio?: string;
+  initialAnalytics: ProfileAnalyticsSummary;
 }) {
   const [user, setUser] = useState<AppUser>(initialUser);
   const [links, setLinks] = useState<DbLink[]>(initialLinks ?? []);
@@ -228,7 +232,7 @@ export default function FullDashboard({
       <div className="mx-auto max-w-6xl px-4 py-6">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
           {/* Left: Profile card */}
-          <aside className="lg:col-span-3">
+          <aside className="space-y-5 lg:col-span-3">
             <ProfileCard
               user={user}
               setUser={setUser}
@@ -239,6 +243,7 @@ export default function FullDashboard({
               pinnedCount={links.filter((link) => link.pinned).length}
               pushToast={pushToast}
             />
+            <ProfileAnalytics initialSummary={initialAnalytics} />
           </aside>
 
           {/* Center: Add link + links list */}

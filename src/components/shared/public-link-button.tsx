@@ -11,7 +11,11 @@ import type { Link } from "@/types/database";
 export function PublicLinkButton({ link }: { link: Link }) {
   const theme = useThemeContext();
   function trackClick() {
-    const payload = JSON.stringify({ linkId: link.id, userId: link.user_id });
+    const payload = JSON.stringify({
+      linkId: link.id,
+      userId: link.user_id,
+      eventType: "link_click",
+    });
     const blob = new Blob([payload], { type: "application/json" });
     if (!navigator.sendBeacon?.("/api/click", blob)) {
       fetch("/api/click", {
@@ -71,13 +75,11 @@ export function PublicLinkButton({ link }: { link: Link }) {
       target="_blank"
       rel="noreferrer"
       onClick={trackClick}
-      className="group relative flex min-h-[4.25rem] items-center gap-3 overflow-hidden border px-4 py-3 text-left backdrop-blur-lg transition-colors duration-200 ease-out hover:-translate-y-0.5 hover:border-white/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/45"
+      data-hover={theme?.link_hover_effect ?? "lift"}
+      data-glow={theme?.button_glow || theme?.link_style === "led" ? "true" : "false"}
+      className="ut-link-hover group relative flex min-h-[4.25rem] items-center gap-3 overflow-hidden border px-4 py-3 text-left backdrop-blur-lg hover:border-white/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/45"
       animate={{
         borderRadius: theme?.link_style === "pill" ? 999 : theme?.link_style === "rounded" ? 14 : 20,
-        boxShadow:
-          theme?.button_glow || theme?.link_style === "led"
-            ? `0 8px 28px ${theme?.link_glow_color ?? "#22d3ee"}66`
-            : "0 4px 18px rgba(0,0,0,0.12)",
       }}
       transition={{ duration: 0.2, ease: "easeOut" }}
       style={{

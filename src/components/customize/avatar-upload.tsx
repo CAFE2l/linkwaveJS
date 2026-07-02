@@ -22,8 +22,8 @@ export function AvatarUpload({
 
     setError(null);
 
-    if (file.size > 2 * 1024 * 1024) {
-      setError("A imagem deve ter no máximo 2MB.");
+    if (file.size > 5 * 1024 * 1024) {
+      setError("A imagem deve ter no máximo 5MB.");
       return;
     }
 

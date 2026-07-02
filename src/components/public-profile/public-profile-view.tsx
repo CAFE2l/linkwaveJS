@@ -3,6 +3,7 @@
 import Image from "next/image";
 import NextLink from "next/link";
 import { motion } from "framer-motion";
+import { useEffect } from "react";
 import { Link2 } from "lucide-react";
 import { AnimatedLinks } from "@/components/public-profile/animated-links";
 import { BackgroundLayer } from "@/components/public-profile/background-layer";
@@ -12,6 +13,7 @@ import { ProfileLinkButton } from "@/components/public-profile/profile-link-butt
 import { StarCanvas } from "@/components/public-profile/star-canvas";
 import { CustomLinkIcon } from "@/components/shared/custom-link-icon";
 import { ThemeProviderShell } from "@/components/shared/theme-provider-shell";
+import { useThemeContext } from "@/hooks/use-theme-context";
 import { getIconFromUrl } from "@/lib/utils/url-to-icon";
 import type { AppUser, Link, UserThemeConfig } from "@/types/database";
 
@@ -24,7 +26,11 @@ type PublicProfileViewProps = {
 };
 
 function trackPinnedClick(link: Link) {
-  const payload = JSON.stringify({ linkId: link.id, userId: link.user_id });
+  const payload = JSON.stringify({
+    linkId: link.id,
+    userId: link.user_id,
+    eventType: "social_click",
+  });
   const blob = new Blob([payload], { type: "application/json" });
   if (!navigator.sendBeacon?.("/api/click", blob)) {
     fetch("/api/click", {
@@ -37,6 +43,7 @@ function trackPinnedClick(link: Link) {
 }
 
 function PinnedLinkIcon({ link, compact }: { link: Link; compact: boolean }) {
+  const theme = useThemeContext();
   const storedIcon = link.icone || link.icon;
   const iconName =
     storedIcon && storedIcon !== "link"
@@ -53,11 +60,9 @@ function PinnedLinkIcon({ link, compact }: { link: Link; compact: boolean }) {
       onClick={() => trackPinnedClick(link)}
       title={link.title}
       aria-label={link.title}
-      className={`${sizeClass} group inline-flex items-center justify-center rounded-full border border-white/15 bg-white/[0.08] backdrop-blur-md transition-all duration-300 hover:-translate-y-1 hover:scale-105 hover:bg-white/15`}
-      style={{
-        boxShadow:
-          "0 6px 20px rgba(0,0,0,0.12), 0 0 12px rgba(80,150,255,0.2)",
-      }}
+      data-hover={theme?.link_hover_effect ?? "lift"}
+      data-glow="true"
+      className={`${sizeClass} ut-link-hover group inline-flex items-center justify-center rounded-full border border-white/15 bg-white/[0.08] backdrop-blur-md hover:bg-white/15`}
     >
       {link.is_custom_icon && link.icon_blob ? (
         <CustomLinkIcon
@@ -93,6 +98,16 @@ export function PublicProfileView({
   const hasGradientBanner = theme.banner_style === "gradient";
   const visibleLinks = links;
   const pinnedLinks = links.filter((link) => link.pinned).slice(0, 5);
+
+  useEffect(() => {
+    if (isPreview) return;
+    fetch("/api/analytics/view", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ userId: user.id }),
+      keepalive: true,
+    }).catch(() => null);
+  }, [isPreview, user.id]);
 
   const linksContent =
     visibleLinks.length > 0 ? (
@@ -250,7 +265,15 @@ export function PublicProfileView({
                 <div
                   className={`flex flex-wrap items-center justify-center ${
                     isPreview ? "mt-2 gap-1.5" : "mt-4 gap-2.5"
-                  } ${isPreview ? "pointer-events-none" : ""}`}
+                  }`}
+                  onClickCapture={
+                    isPreview
+                      ? (event) => {
+                          event.preventDefault();
+                          event.stopPropagation();
+                        }
+                      : undefined
+                  }
                 >
                   {pinnedLinks.map((link) => (
                     <PinnedLinkIcon key={link.id} link={link} compact={isPreview} />
@@ -274,7 +297,15 @@ export function PublicProfileView({
                 isPreview
                   ? "space-y-2 px-1 pb-1"
                   : "space-y-3 px-2 pb-2 sm:px-3"
-              } ${isPreview ? "pointer-events-none" : ""}`}
+              }`}
+              onClickCapture={
+                isPreview
+                  ? (event) => {
+                      event.preventDefault();
+                      event.stopPropagation();
+                    }
+                  : undefined
+              }
             >
               {isPreview ? (
                 linksContent

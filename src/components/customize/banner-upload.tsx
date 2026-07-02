@@ -22,8 +22,8 @@ export function BannerUpload({
 
     setError(null);
 
-    if (file.size > 4 * 1024 * 1024) {
-      setError("A imagem deve ter no máximo 4MB.");
+    if (file.size > 10 * 1024 * 1024) {
+      setError("A imagem deve ter no máximo 10MB.");
       return;
     }
 

@@ -7,6 +7,7 @@ import { ThemeProvider } from "@/components/landing/theme-provider";
 import { BlobBackground } from "@/components/landing/blob-background";
 import { listIconsAction, type IconInfo } from "@/lib/actions/icons";
 import type { Link } from "@prisma/client";
+import { getProfileAnalyticsSummary } from "@/lib/analytics/profile-summary";
 
 export const metadata = { title: "Dashboard | LinkWave" };
 
@@ -26,7 +27,7 @@ export default async function DashboardPage() {
     where: { userId: authUser.uid },
     orderBy: { orderPosition: "asc" },
   });
-  const totalClicks = await getPrisma().click.count({ where: { userId: authUser.uid } });
+  const analytics = await getProfileAnalyticsSummary(authUser.uid);
   const iconsData: IconInfo[] = await listIconsAction();
 
   const allIcons = iconsData.map((icon: IconInfo) => icon.name);
@@ -66,7 +67,8 @@ export default async function DashboardPage() {
           <FullDashboard
             initialUser={user}
             initialLinks={links}
-            initialClicks={totalClicks}
+            initialClicks={analytics.totalClicks}
+            initialAnalytics={analytics}
             initialIcons={allIcons}
             initialBio={profile?.bio ?? ""}
           />

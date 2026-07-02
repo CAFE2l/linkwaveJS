@@ -64,7 +64,7 @@ export const userThemeSchema = z.object({
   button_glow: z.boolean(),
   border_color: hexColor,
   link_glow_color: hexColor,
-  link_hover_effect: z.enum(["lift", "glow", "scale", "shake", "none"]),
+  link_hover_effect: z.enum(["lift", "glow", "scale", "shake", "boom", "none"]),
   link_style: z.enum(["rounded", "pill", "glass", "led"]),
   transition_effect: z.enum(["none", "fade", "slide", "zoom", "float"]),
   enable_animations: z.boolean(),

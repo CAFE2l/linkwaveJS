@@ -246,6 +246,46 @@ function Toggle({
   );
 }
 
+function BannerFocusSelector({
+  value,
+  onChange,
+}: {
+  value: UserThemeConfig["banner_position"];
+  onChange: (position: UserThemeConfig["banner_position"]) => void;
+}) {
+  return (
+    <div>
+      <p className="mb-2 text-xs font-bold text-ocean/60">Enquadramento da imagem</p>
+      <div className="grid grid-cols-3 gap-2">
+        {[
+          ["top", "Topo"],
+          ["center", "Centro"],
+          ["bottom", "Base"],
+        ].map(([position, label]) => (
+          <button
+            key={position}
+            type="button"
+            aria-pressed={value === position}
+            onClick={() =>
+              onChange(position as UserThemeConfig["banner_position"])
+            }
+            className={`rounded-xl border px-3 py-2 text-xs font-bold transition ${
+              value === position
+                ? "border-white/80 bg-white/60 text-ocean shadow-sm ring-2 ring-cyan-200/50 backdrop-blur-sm"
+                : "border-white/45 bg-white/20 text-ocean/60 hover:border-white/70 hover:bg-white/35 hover:text-ocean"
+            }`}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+      <p className="mt-1.5 text-[11px] font-semibold text-ocean/45">
+        Escolha qual região da foto deve permanecer em destaque.
+      </p>
+    </div>
+  );
+}
+
 function Slider({
   label,
   value,
@@ -527,28 +567,25 @@ export function CustomizePanel({
                     ))}
                   </div>
                 </div>
+                <BannerFocusSelector
+                  value={theme.banner_position}
+                  onChange={(position) =>
+                    updateTheme({ banner_position: position })
+                  }
+                />
               </div>
             )}
 
-            <div className="mt-4 flex flex-wrap items-center gap-2">
-              <span className="text-xs font-black uppercase tracking-wider text-ocean/65">
-                Foco do banner:
-              </span>
-              {["top", "center", "bottom"].map((pos) => (
-                <button
-                  key={pos}
-                  type="button"
-                  onClick={() => updateTheme({ banner_position: pos as UserThemeConfig["banner_position"] })}
-                  className={`rounded-xl px-3 py-1.5 text-xs font-bold transition ${
-                    theme.banner_position === pos
-                      ? "bg-white/60 text-ocean shadow-sm border border-white/80 backdrop-blur-sm"
-                      : "bg-white/20 text-ocean/60 hover:text-ocean border border-transparent hover:bg-white/30"
-                  }`}
-                >
-                  {pos === "top" ? "Topo" : pos === "center" ? "Centro" : "Base"}
-                </button>
-              ))}
-            </div>
+            {theme.banner_style !== "gradient" && (
+              <div className="mt-4 rounded-2xl border border-white/60 bg-white/20 p-4">
+                <BannerFocusSelector
+                  value={theme.banner_position}
+                  onChange={(position) =>
+                    updateTheme({ banner_position: position })
+                  }
+                />
+              </div>
+            )}
 
             <div className="mt-5 grid gap-4 sm:grid-cols-2">
               <label>
@@ -699,14 +736,15 @@ export function CustomizePanel({
                 <Slider label="Bordas arredondadas" value={theme.card_border_radius} min={0} max={48} suffix="px" onChange={(v) => updateTheme({ card_border_radius: v })} />
               </div>
 
-              <ColorPicker label="Cor da borda" value={theme.border_color} onChange={(v) => updateTheme({ border_color: v })} />
-
-              <SettingSwitch
-                checked={theme.card_shadow}
-                label="Sombra extra"
-                description="Aumenta a profundidade dos cards"
-                onChange={(checked) => updateTheme({ card_shadow: checked })}
-              />
+              <div className="grid items-end gap-3 sm:grid-cols-2">
+                <ColorPicker label="Cor da borda" value={theme.border_color} onChange={(v) => updateTheme({ border_color: v })} />
+                <SettingSwitch
+                  checked={theme.card_shadow}
+                  label="Sombra extra"
+                  description="Aumenta a profundidade dos cards"
+                  onChange={(checked) => updateTheme({ card_shadow: checked })}
+                />
+              </div>
             </div>
           </CollapsibleSection>
 
@@ -748,14 +786,31 @@ export function CustomizePanel({
 
               <div className="grid gap-3 sm:grid-cols-2">
                 <ColorPicker label="Cor do botão" value={theme.button_color} onChange={(v) => updateTheme({ button_color: v })} />
-                <ColorPicker label="Glow dos links" value={theme.link_glow_color} onChange={(v) => updateTheme({ link_glow_color: v })} />
+                <ColorPicker label="LED dos links e fixados" value={theme.link_glow_color} onChange={(v) => updateTheme({ link_glow_color: v })} />
               </div>
 
               <div>
                 <p className="mb-2 text-xs font-bold text-ocean/60">Efeito hover</p>
                 <div className="flex gap-2 flex-wrap">
-                  {["lift", "glow", "scale", "shake", "none"].map((e) => (
-                    <Toggle key={e} selected={theme.link_hover_effect === e} label={e} onClick={() => updateTheme({ link_hover_effect: e as UserThemeConfig["link_hover_effect"] })} />
+                  {[
+                    ["lift", "Elevar"],
+                    ["glow", "Glow"],
+                    ["scale", "Expandir"],
+                    ["shake", "Agitar"],
+                    ["boom", "Boom LED"],
+                    ["none", "Nenhum"],
+                  ].map(([effect, label]) => (
+                    <Toggle
+                      key={effect}
+                      selected={theme.link_hover_effect === effect}
+                      label={label}
+                      onClick={() =>
+                        updateTheme({
+                          link_hover_effect:
+                            effect as UserThemeConfig["link_hover_effect"],
+                        })
+                      }
+                    />
                   ))}
                 </div>
               </div>
@@ -870,7 +925,7 @@ export function CustomizePanel({
 
         <aside
           aria-labelledby="customize-preview-title"
-          className="min-w-0 lg:sticky lg:top-28"
+          className="min-w-0 lg:sticky lg:top-24 lg:self-start"
         >
           <div className="glass-card-strong overflow-hidden p-3 sm:p-4">
             <div className="mb-3 flex items-center justify-between gap-3 px-1">

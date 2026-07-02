@@ -147,8 +147,8 @@ export async function uploadAvatarAction(
   if (!["image/png", "image/jpeg", "image/webp"].includes(file.type)) {
     return { ok: false, message: "Use uma imagem PNG, JPEG ou WebP." };
   }
-  if (file.size > 2 * 1024 * 1024) {
-    return { ok: false, message: "O avatar deve ter no máximo 2MB." };
+  if (file.size > 5 * 1024 * 1024) {
+    return { ok: false, message: "O avatar deve ter no máximo 5MB." };
   }
 
   const avatarUrl = await uploadToCloudinary(file, "avatars");
@@ -185,8 +185,8 @@ export async function uploadBannerAction(
   if (!["image/png", "image/jpeg", "image/webp"].includes(file.type)) {
     return { ok: false, message: "Use uma imagem PNG, JPEG ou WebP." };
   }
-  if (file.size > 4 * 1024 * 1024) {
-    return { ok: false, message: "O banner deve ter no máximo 4MB." };
+  if (file.size > 10 * 1024 * 1024) {
+    return { ok: false, message: "O banner deve ter no máximo 10MB." };
   }
 
   const bannerUrl = await uploadToCloudinary(file, "banners");

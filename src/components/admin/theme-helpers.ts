@@ -102,6 +102,7 @@ export const LINK_HOVER_EFFECTS: Record<string, string> = {
   glow: "Brilho",
   scale: "Escala",
   shake: "Agitar",
+  boom: "Boom LED",
   none: "Nenhum",
 };
 

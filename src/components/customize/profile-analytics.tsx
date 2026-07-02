@@ -22,7 +22,7 @@ function MetricCard({
   value: string;
 }) {
   return (
-    <div className="min-w-0 rounded-xl border border-white/70 bg-white/35 p-2 shadow-sm backdrop-blur-xl">
+    <div className="flex min-w-0 flex-col items-center rounded-xl border border-white/70 bg-white/35 p-2 text-center shadow-sm backdrop-blur-xl">
       <span className="flex size-6 items-center justify-center rounded-lg border border-white/70 bg-white/45 text-ocean">
         <Icon size={12} />
       </span>

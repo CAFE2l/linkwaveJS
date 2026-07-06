@@ -12,10 +12,12 @@ export function ProfileBanner({
   theme: UserThemeConfig;
   compact?: boolean;
 }) {
-  const hasLed = theme.banner_style === "led" && theme.enable_led_glow;
   const isDimensional = theme.banner_style === "dimensional";
   const isMinimal = theme.banner_style === "minimal";
   const isGradient = theme.banner_style === "gradient";
+  // Gradient banners dissolve into the profile and must not render a separate
+  // LED edge. Every framed/card banner can use the configured banner LED.
+  const hasLed = !isGradient && theme.enable_led_glow;
 
   const positionMap: Record<string, string> = {
     top: "center 15%",

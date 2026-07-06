@@ -218,7 +218,7 @@ function SettingSwitch({
         checked={checked}
         onChange={(event) => onChange(event.target.checked)}
       />
-      <span className="relative h-7 w-12 shrink-0 rounded-full border border-white/80 bg-slate-300/70 shadow-inner transition peer-checked:bg-gradient-to-r peer-checked:from-emerald-400 peer-checked:to-cyan-500 peer-focus-visible:ring-4 peer-focus-visible:ring-cyan-200/60 after:absolute after:left-1 after:top-1 after:size-5 after:rounded-full after:bg-white after:shadow-md after:transition-transform peer-checked:after:translate-x-5" />
+      <span className="relative h-7 w-12 shrink-0 rounded-full border border-white/80 bg-slate-300/70 shadow-inner transition peer-checked:bg-gradient-to-r peer-checked:from-emerald-400 peer-checked:to-cyan-500 peer-checked:shadow-[0_0_16px_rgba(52,211,153,0.6),0_0_32px_rgba(6,182,212,0.4)] peer-focus-visible:ring-4 peer-focus-visible:ring-cyan-200/60 after:absolute after:left-1 after:top-1 after:size-5 after:rounded-full after:bg-white after:shadow-md after:transition-transform peer-checked:after:translate-x-5" />
     </label>
   );
 }
@@ -931,7 +931,15 @@ export function CustomizePanel({
                 </div>
               </div>
               <ColorPicker label="Cor do LED do avatar" value={theme.avatar_led_color} onChange={(v) => updateTheme({ avatar_led_color: v })} />
-              <ColorPicker label="Cor do LED do banner" value={theme.banner_led_color} onChange={(v) => updateTheme({ banner_led_color: v })} />
+              <ColorPicker
+                label={
+                  theme.banner_style === "gradient"
+                    ? "Cor do LED da foto no degradê"
+                    : "Cor do LED do banner"
+                }
+                value={theme.banner_led_color}
+                onChange={(v) => updateTheme({ banner_led_color: v })}
+              />
             </div>
           </CollapsibleSection>
 

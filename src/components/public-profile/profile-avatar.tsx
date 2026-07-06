@@ -13,7 +13,12 @@ export function ProfileAvatar({
   compact?: boolean;
 }) {
   const ringStyle = theme.avatar_ring_style;
-  const ledColor = theme.avatar_led_color;
+  // A gradient banner has no framed edge for its LED, so route the banner LED
+  // color to the avatar ring instead. Card banners keep the avatar's own color.
+  const ledColor =
+    theme.banner_style === "gradient"
+      ? theme.banner_led_color
+      : theme.avatar_led_color;
   const isNone = ringStyle === "none";
   const size = compact ? 76 : 96;
   const outerSize = size + (compact ? 10 : 12);

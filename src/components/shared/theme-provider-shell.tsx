@@ -51,6 +51,8 @@ export function ThemeProviderShell({
 
   const linkOpacity = Math.min(Math.max(t.card_opacity, 5), 100) / 100;
   const linkBg = `rgba(${cardRgb.r}, ${cardRgb.g}, ${cardRgb.b}, ${linkOpacity})`;
+  const effectiveAvatarLed =
+    t.banner_style === "gradient" ? t.banner_led_color : t.avatar_led_color;
 
   const cssVars = {
     "--ut-bg": backgroundStyle,
@@ -70,7 +72,7 @@ export function ThemeProviderShell({
     "--ut-text-secondary": t.text_color_secondary,
     "--ut-btn-bg": t.button_color,
     "--ut-border-color": t.border_color,
-    "--ut-avatar-led": t.avatar_led_color,
+    "--ut-avatar-led": effectiveAvatarLed,
     "--ut-banner-led": t.banner_led_color,
     "--ut-font": getFontFamily(t.font_style),
     "--ut-font-weight": getFontWeight(t.font_weight),
@@ -91,7 +93,7 @@ export function ThemeProviderShell({
         }}
       >
         {children}
-        <style>{generateKeyframes(t)}</style>
+        <style>{generateKeyframes(t, effectiveAvatarLed)}</style>
       </div>
     </ThemeContext.Provider>
   );
@@ -128,7 +130,10 @@ function getFontWeight(weight: UserThemeConfig["font_weight"]): number {
   }[weight];
 }
 
-function generateKeyframes(t: UserThemeConfig): string {
+function generateKeyframes(
+  t: UserThemeConfig,
+  effectiveAvatarLed: string,
+): string {
   return `
     @keyframes ut-gradientFlow {
       0%   { background-position: 0% 0%; }
@@ -152,8 +157,8 @@ function generateKeyframes(t: UserThemeConfig): string {
       100% { background-position: 0% 50%; }
     }
     @keyframes ut-profilePulse {
-      0%, 100% { box-shadow: 0 0 14px ${t.avatar_led_color}, 0 0 28px ${t.avatar_led_color}80; transform: scale(1); }
-      50%      { box-shadow: 0 0 22px ${t.avatar_led_color}, 0 0 42px ${t.avatar_led_color}; transform: scale(1.03); }
+      0%, 100% { box-shadow: 0 0 14px ${effectiveAvatarLed}, 0 0 28px ${effectiveAvatarLed}80; transform: scale(1); }
+      50%      { box-shadow: 0 0 22px ${effectiveAvatarLed}, 0 0 42px ${effectiveAvatarLed}; transform: scale(1.03); }
     }
     @keyframes ut-avatarSpin {
       to { transform: rotate(360deg); }

@@ -36,8 +36,9 @@ yarn-error.log*
 # vercel
 .vercel
 
-# nested old repo
+# nested old repos
 /linkwave-app/
+/web/
 
 # typescript
 *.tsbuildinfo

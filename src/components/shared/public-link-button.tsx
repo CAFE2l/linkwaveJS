@@ -13,7 +13,6 @@ export function PublicLinkButton({ link }: { link: Link }) {
   function trackClick() {
     const payload = JSON.stringify({
       linkId: link.id,
-      userId: link.user_id,
       eventType: "link_click",
     });
     const blob = new Blob([payload], { type: "application/json" });

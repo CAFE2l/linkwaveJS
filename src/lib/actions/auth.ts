@@ -146,7 +146,7 @@ export async function registerUserAction(
     userRecord = await getAdminAuth().createUser({
       email,
       password,
-      emailVerified: true,
+      emailVerified: false,
       displayName: name,
     });
   } catch (error: unknown) {

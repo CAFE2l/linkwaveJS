@@ -8,8 +8,8 @@ datasource db {
 
 model User {
   id        String   @id
-  email     String
-  username  String
+  email     String   @unique
+  username  String   @unique
   name      String   @default("")
   avatarUrl String?  @map("avatar_url")
   bannerUrl String?  @map("banner_url")
@@ -42,6 +42,7 @@ model Profile {
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
+  @@unique([username])
   @@map("profiles")
 }
 
@@ -61,6 +62,7 @@ model Link {
   user   User    @relation(fields: [userId], references: [id], onDelete: Cascade)
   clicks Click[]
 
+  @@index([userId, orderPosition])
   @@map("links")
 }
 
@@ -77,6 +79,9 @@ model Click {
   link Link @relation(fields: [linkId], references: [id], onDelete: Cascade)
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
+  @@index([linkId, createdAt])
+  @@index([userId, createdAt])
+  @@index([ipAddress, linkId, createdAt])
   @@map("clicks")
 }
 
@@ -91,6 +96,7 @@ model ProfileView {
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId, createdAt])
+  @@index([ipAddress, userId, createdAt])
   @@map("profile_views")
 }
 

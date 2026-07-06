@@ -67,6 +67,13 @@ export async function upsertLinkAction(
 
   try {
     if (id) {
+      const existing = await getPrisma().link.findUnique({
+        where: { id },
+        select: { userId: true },
+      });
+      if (!existing || existing.userId !== userId) {
+        return { ok: false, message: "Link não encontrado." };
+      }
       const updated = await getPrisma().link.update({
         where: { id },
         data: {

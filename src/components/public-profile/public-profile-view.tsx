@@ -28,7 +28,6 @@ type PublicProfileViewProps = {
 function trackPinnedClick(link: Link) {
   const payload = JSON.stringify({
     linkId: link.id,
-    userId: link.user_id,
     eventType: "social_click",
   });
   const blob = new Blob([payload], { type: "application/json" });

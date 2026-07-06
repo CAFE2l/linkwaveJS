@@ -2,10 +2,10 @@ import { headers } from "next/headers";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { getPrisma } from "@/lib/db/prisma";
+import { checkAnalyticsRateLimit } from "@/lib/security/analytics-rate-limit";
 
 const schema = z.object({
   linkId: z.string().uuid(),
-  userId: z.string().min(1),
   eventType: z.enum(["link_click", "social_click"]).default("link_click"),
 });
 
@@ -15,12 +15,28 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Invalid payload" }, { status: 400 });
   }
 
+  const rateCheck = await checkAnalyticsRateLimit(`click:${parsed.data.linkId}`);
+  if (!rateCheck.allowed) {
+    if (rateCheck.reason === "bot") {
+      return NextResponse.json({ ok: true });
+    }
+    return NextResponse.json({ error: "Too many requests" }, { status: 429 });
+  }
+
+  const link = await getPrisma().link.findUnique({
+    where: { id: parsed.data.linkId },
+    select: { userId: true },
+  });
+  if (!link) {
+    return NextResponse.json({ error: "Link not found" }, { status: 404 });
+  }
+
   const headerStore = await headers();
   try {
     await getPrisma().click.create({
       data: {
         linkId: parsed.data.linkId,
-        userId: parsed.data.userId,
+        userId: link.userId,
         ipAddress:
           headerStore.get("x-forwarded-for")?.split(",")[0]?.trim() ||
           headerStore.get("x-real-ip"),

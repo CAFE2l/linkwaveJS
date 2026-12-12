@@ -68,9 +68,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const provider = new GoogleAuthProvider();
     provider.addScope("profile");
     provider.addScope("email");
-    const result = await signInWithPopup(auth, provider);
-    const idToken = await result.user.getIdToken();
-    await createServerSession(idToken);
+    await signInWithPopup(auth, provider);
   }
 
   async function logout() {

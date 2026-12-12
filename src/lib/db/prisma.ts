@@ -1,5 +1,5 @@
 import { PrismaClient } from "@prisma/client";
-import { PrismaNeon } from "@prisma/adapter-neon";
+import { PrismaPg } from "@prisma/adapter-pg";
 
 const globalForPrisma = globalThis as unknown as { prisma: PrismaClient | undefined };
 
@@ -12,10 +12,9 @@ export function getPrisma(): PrismaClient {
   }
 
   const client = new PrismaClient({
-    adapter: new PrismaNeon({ connectionString }),
+    adapter: new PrismaPg({ connectionString }),
   });
 
-  // Reuse one connection pool across hot reloads and warm function invocations.
   globalForPrisma.prisma = client;
   return client;
 }

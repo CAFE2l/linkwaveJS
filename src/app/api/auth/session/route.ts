@@ -111,17 +111,24 @@ export async function POST(request: NextRequest) {
       update: {},
     });
   } catch (error: unknown) {
-    const databaseCode =
-      typeof error === "object" && error && "code" in error
-        ? String(error.code)
-        : "unknown";
-    console.error("Firebase user database sync failed", { code: databaseCode });
+    const prismaError =
+      typeof error === "object" && error !== null
+        ? (error as { code?: unknown; meta?: unknown; message?: unknown })
+        : {};
+    console.error("Firebase user database sync failed", {
+      code:
+        typeof prismaError.code === "string" ? prismaError.code : "unknown",
+      meta: prismaError.meta ?? null,
+      message:
+        typeof prismaError.message === "string"
+          ? prismaError.message
+          : String(error),
+    });
     return NextResponse.json(
       { error: "User database sync failed", code: "USER_SYNC_FAILED" },
       { status: 500 },
     );
   }
-
   const expiresIn = 60 * 60 * 24 * 5 * 1000;
   const response = NextResponse.json({ success: true });
   response.cookies.set("__session", sessionCookie, {

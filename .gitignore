@@ -44,3 +44,7 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# firebase service account keys
+*-firebase-adminsdk-*.json
+firebase-adminsdk-*.json

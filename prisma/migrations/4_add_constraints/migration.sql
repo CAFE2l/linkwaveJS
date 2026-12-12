@@ -8,7 +8,7 @@ DELETE FROM "users" a USING (
 ) b WHERE a.username = b.username AND a.id <> b.id;
 
 DELETE FROM "profiles" a USING (
-  SELECT MIN(id) as id, username FROM "profiles" GROUP BY username HAVING COUNT(*) > 1
+  SELECT MIN(id::text)::uuid as id, username FROM "profiles" GROUP BY username HAVING COUNT(*) > 1
 ) b WHERE a.username = b.username AND a.id <> b.id;
 
 -- Unique constraints

@@ -2309,3 +2309,31 @@ button, a, input, textarea {
   background: rgba(255, 255, 255, 0.4);
   border-radius: 2px;
 }
+
+/* ───── Customize preview: scroll parallax + live indicator ───── */
+@media (min-width: 1024px) {
+  .preview-parallax {
+    transform: perspective(1000px)
+      translateY(calc((0.5 - var(--scroll-progress, 0.5)) * 24px))
+      rotateX(calc((0.5 - var(--scroll-progress, 0.5)) * 6deg))
+      rotateY(calc((var(--scroll-progress, 0.5) - 0.5) * 4deg));
+    transform-style: preserve-3d;
+    will-change: transform;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .preview-parallax {
+    transform: none;
+    will-change: auto;
+  }
+}
+
+@keyframes previewPulseDot {
+  0% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.55); }
+  100% { box-shadow: 0 0 0 12px rgba(16, 185, 129, 0); }
+}
+
+.preview-pulse-dot {
+  animation: previewPulseDot 0.7s ease-out;
+}

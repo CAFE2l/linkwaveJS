@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect } from "react";
 import { ThemeContext } from "@/hooks/use-theme-context";
 import type { UserThemeConfig } from "@/types/database";
 
@@ -17,6 +18,16 @@ const galaxyBg: Record<string, string> = {
   blackhole: "linear-gradient(135deg,#000,#1f2937,#7c2d12)",
 };
 
+function computeBackgroundStyle(t: UserThemeConfig): string {
+  if (t.background_type === "galaxy") {
+    return galaxyBg[t.galaxy_theme] ?? galaxyBg.milkyway;
+  }
+  if (t.background_type === "gradient") {
+    return `linear-gradient(160deg, ${t.background_gradient_start} 0%, ${t.background_color} 35%, ${t.background_gradient_end} 60%, ${t.background_gradient_start} 100%)`;
+  }
+  return t.background_color;
+}
+
 export function ThemeProviderShell({
   theme,
   children,
@@ -27,6 +38,28 @@ export function ThemeProviderShell({
   compact?: boolean;
 }) {
   const t = theme;
+
+  // Paint the user's background on the page root (body) so it covers the
+  // whole viewport, including overscroll and mobile browser-bar areas —
+  // the inner wrapper alone can leave a white band at the top.
+  useEffect(() => {
+    if (!t || compact) return;
+    document.body.style.background = computeBackgroundStyle(t);
+    document.body.style.backgroundColor = t.background_color;
+    return () => {
+      document.body.style.background = "";
+      document.body.style.backgroundColor = "";
+    };
+  }, [
+    t,
+    compact,
+    t?.background_type,
+    t?.background_color,
+    t?.background_gradient_start,
+    t?.background_gradient_end,
+    t?.galaxy_theme,
+  ]);
+
   if (!t) {
     return <>{children}</>;
   }
@@ -40,14 +73,7 @@ export function ThemeProviderShell({
   const glass = glassStyles[profileGlassStyle] ?? glassStyles.light;
   const cardRgb = hexToRgb(t.card_color);
 
-  let backgroundStyle: string;
-  if (t.background_type === "galaxy") {
-    backgroundStyle = galaxyBg[t.galaxy_theme] ?? galaxyBg.milkyway;
-  } else if (t.background_type === "gradient") {
-    backgroundStyle = `linear-gradient(160deg, ${t.background_gradient_start} 0%, ${t.background_color} 35%, ${t.background_gradient_end} 60%, ${t.background_gradient_start} 100%)`;
-  } else {
-    backgroundStyle = t.background_color;
-  }
+  const backgroundStyle = computeBackgroundStyle(t);
 
   const linkOpacity = Math.min(Math.max(t.card_opacity, 5), 100) / 100;
   const linkBg = `rgba(${cardRgb.r}, ${cardRgb.g}, ${cardRgb.b}, ${linkOpacity})`;
@@ -84,11 +110,12 @@ export function ThemeProviderShell({
   return (
     <ThemeContext.Provider value={t}>
       <div
+        className={compact ? undefined : "ut-shell"}
         style={{
           ...cssVars,
           background: "var(--ut-bg)",
           backgroundSize: "var(--ut-bg-size, 100%)",
-          minHeight: compact ? undefined : "100vh",
+          minHeight: compact ? "100%" : undefined,
           fontStyle: t.font_italic ? "italic" : "normal",
         }}
       >
@@ -135,6 +162,11 @@ function generateKeyframes(
   effectiveAvatarLed: string,
 ): string {
   return `
+    .ut-shell {
+      min-height: 100vh;
+      /* Dynamic viewport height: covers the screen under mobile browser bars. */
+      min-height: 100dvh;
+    }
     @keyframes ut-gradientFlow {
       0%   { background-position: 0% 0%; }
       25%  { background-position: 100% 0%; }

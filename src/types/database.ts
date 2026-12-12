@@ -87,6 +87,8 @@ export type UserThemeConfig = {
   card_border_radius: number;
   card_shadow: boolean;
   card_glass_style: "dark" | "light" | "frosted" | "neon";
+  card_3d_enabled: boolean;
+  card_3d_intensity: "low" | "medium" | "high";
   banner_style: "glass" | "dimensional" | "minimal" | "led" | "gradient";
   banner_height: number;
   banner_fade_start: number;
@@ -130,6 +132,8 @@ export const DEFAULT_USER_THEME: UserThemeConfig = {
   card_border_radius: 28,
   card_shadow: false,
   card_glass_style: "light",
+  card_3d_enabled: true,
+  card_3d_intensity: "medium",
   banner_style: "glass",
   banner_height: 320,
   banner_fade_start: 40,

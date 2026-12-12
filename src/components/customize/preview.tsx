@@ -20,7 +20,7 @@ export function CustomizePreview({
     <div
       className={
         embedded
-          ? "h-full overflow-y-auto bg-slate-950 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+          ? "h-full min-h-full overflow-y-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
           : "overflow-hidden rounded-[2rem] border border-white/60 shadow-2xl shadow-cyan-950/20"
       }
     >

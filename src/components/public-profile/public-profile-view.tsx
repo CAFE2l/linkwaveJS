@@ -2,13 +2,13 @@
 
 import Image from "next/image";
 import NextLink from "next/link";
-import { motion } from "framer-motion";
-import { useEffect } from "react";
+import { motion, AnimatePresence } from "framer-motion";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Link2 } from "lucide-react";
-import { AnimatedLinks } from "@/components/public-profile/animated-links";
 import { BackgroundLayer } from "@/components/public-profile/background-layer";
 import { ProfileAvatar } from "@/components/public-profile/profile-avatar";
 import { ProfileBanner } from "@/components/public-profile/profile-banner";
+import { ProfileCard3D } from "@/components/public-profile/profile-card-3d";
 import { ProfileLinkButton } from "@/components/public-profile/profile-link-button";
 import { StarCanvas } from "@/components/public-profile/star-canvas";
 import { CustomLinkIcon } from "@/components/shared/custom-link-icon";
@@ -16,6 +16,38 @@ import { ThemeProviderShell } from "@/components/shared/theme-provider-shell";
 import { useThemeContext } from "@/hooks/use-theme-context";
 import { getIconFromUrl } from "@/lib/utils/url-to-icon";
 import type { AppUser, Link, UserThemeConfig } from "@/types/database";
+
+const MAX_VISIBLE_LINKS = 12;
+
+// Animates the card height while links are added/removed: a ResizeObserver
+// tracks the inner content and the outer wrapper transitions its explicit
+// height (~360ms). Starts as "auto" so the first paint never flashes.
+function AutoHeight({ children }: { children: ReactNode }) {
+  const innerRef = useRef<HTMLDivElement | null>(null);
+  const [height, setHeight] = useState<number | null>(null);
+
+  useEffect(() => {
+    const inner = innerRef.current;
+    if (!inner) return;
+    const observer = new ResizeObserver(() => setHeight(inner.offsetHeight));
+    observer.observe(inner);
+    return () => observer.disconnect();
+  }, []);
+
+  return (
+    <div
+      style={{
+        height: height ?? "auto",
+        overflow: "hidden",
+        transition: "height 360ms cubic-bezier(0.22, 1, 0.36, 1)",
+      }}
+    >
+      <div ref={innerRef} style={{ display: "flow-root" }}>
+        {children}
+      </div>
+    </div>
+  );
+}
 
 type PublicProfileViewProps = {
   user: AppUser;
@@ -95,8 +127,31 @@ export function PublicProfileView({
   const isPreview = mode === "preview";
   const isGalaxy = theme.theme_id === "galaxy_led";
   const hasGradientBanner = theme.banner_style === "gradient";
-  const visibleLinks = links;
+  const [showAllLinks, setShowAllLinks] = useState(false);
+  // Pinned links always stay visible: they are force-appended when the
+  // collapsed view would hide them.
+  const visibleLinks = useMemo(() => {
+    if (isPreview || showAllLinks || links.length <= MAX_VISIBLE_LINKS) {
+      return links;
+    }
+    const first = links.slice(0, MAX_VISIBLE_LINKS);
+    const firstIds = new Set(first.map((link) => link.id));
+    const pinnedRest = links.filter(
+      (link) => link.pinned && !firstIds.has(link.id),
+    );
+    return [...first, ...pinnedRest];
+  }, [links, showAllLinks, isPreview]);
   const pinnedLinks = links.filter((link) => link.pinned).slice(0, 5);
+  const d3 = theme.card_3d_enabled;
+  // Inner elements share the card tilt through --px/--py; `drift` gives each
+  // one its own parallax speed (banner moves more, links less).
+  const depth = (z: number, drift = 0.35) =>
+    d3
+      ? ({
+          transform: `translate3d(calc(var(--px, 0) * var(--ut3d-ds, 0) * ${(z * drift).toFixed(1)}px), calc(var(--py, 0) * var(--ut3d-ds, 0) * ${(z * drift * 0.7).toFixed(1)}px), ${z}px)`,
+          transformStyle: "preserve-3d",
+        } as const)
+      : undefined;
 
   useEffect(() => {
     if (isPreview) return;
@@ -108,21 +163,36 @@ export function PublicProfileView({
     }).catch(() => null);
   }, [isPreview, user.id]);
 
-  const linksContent =
-    visibleLinks.length > 0 ? (
-      visibleLinks.map((link) => <ProfileLinkButton key={link.id} link={link} />)
-    ) : (
-      <div
-        className={`${isPreview ? "p-3 text-xs" : "p-4 text-sm"} rounded-2xl text-center font-semibold`}
-        style={{
-          background: "var(--ut-link-bg, rgba(255,255,255,0.16))",
-          border: "1px solid var(--ut-card-glass-border, rgba(255,255,255,0.3))",
-          color: "var(--ut-text-secondary)",
-        }}
-      >
-        Este perfil ainda não publicou links.
-      </div>
-    );
+  const emptyLinks = (
+    <div
+      className={`${isPreview ? "p-3 text-xs" : "p-4 text-sm"} rounded-2xl text-center font-semibold`}
+      style={{
+        background: "var(--ut-link-bg, rgba(255,255,255,0.16))",
+        border: "1px solid var(--ut-card-glass-border, rgba(255,255,255,0.3))",
+        color: "var(--ut-text-secondary)",
+      }}
+    >
+      Este perfil ainda não publicou links.
+    </div>
+  );
+
+  const linkItems = visibleLinks.map((link) => (
+    <motion.div
+      key={link.id}
+      layout
+      initial={{ opacity: 0, y: 18, z: -40 }}
+      animate={{ opacity: 1, y: 0, z: 0 }}
+      exit={{
+        opacity: 0,
+        y: -10,
+        scale: 0.97,
+        transition: { duration: 0.18, ease: "easeIn" },
+      }}
+      transition={{ duration: 0.32, ease: [0.22, 1, 0.36, 1] }}
+    >
+      <ProfileLinkButton link={link} />
+    </motion.div>
+  ));
 
   return (
     <ThemeProviderShell theme={theme} compact={isPreview}>
@@ -162,6 +232,7 @@ export function PublicProfileView({
           }`}
         >
           {/* Premium card */}
+          <ProfileCard3D theme={theme}>
           <motion.article
             className={`relative overflow-hidden border ${
               isPreview ? "rounded-[1.75rem] p-2.5" : "rounded-[2rem] p-3 sm:p-4"
@@ -184,15 +255,18 @@ export function PublicProfileView({
               WebkitBackdropFilter:
                 "blur(min(var(--ut-card-blur, 14px), 18px)) saturate(165%)",
               borderColor: "rgba(255,255,255,0.16)",
+              transformStyle: d3 ? "preserve-3d" : undefined,
             }}
           >
             {/* Banner */}
-            <ProfileBanner
-              bannerUrl={user.banner_url}
-              username={user.username}
-              theme={theme}
-              compact={isPreview}
-            />
+            <div style={depth(14, 0.9)}>
+              <ProfileBanner
+                bannerUrl={user.banner_url}
+                username={user.username}
+                theme={theme}
+                compact={isPreview}
+              />
+            </div>
 
             {/* Avatar + Name + Bio – overlapping banner */}
             <div
@@ -205,13 +279,16 @@ export function PublicProfileView({
                     ? "-mt-10 px-2"
                     : "-mt-12 px-3"
               }`}
+              style={depth(30)}
             >
-              <ProfileAvatar
-                avatarUrl={user.avatar_url}
-                name={user.name || user.username}
-                theme={theme}
-                compact={isPreview}
-              />
+              <div style={depth(20)}>
+                <ProfileAvatar
+                  avatarUrl={user.avatar_url}
+                  name={user.name || user.username}
+                  theme={theme}
+                  compact={isPreview}
+                />
+              </div>
 
               <h1
                 className={`leading-tight tracking-tight drop-shadow-sm ${
@@ -294,10 +371,9 @@ export function PublicProfileView({
             {/* Links */}
             <div
               className={`${
-                isPreview
-                  ? "space-y-2 px-1 pb-1"
-                  : "space-y-3 px-2 pb-2 sm:px-3"
+                isPreview ? "space-y-2 px-1 pb-1" : "px-2 pb-2 sm:px-3"
               }`}
+              style={depth(18)}
               onClickCapture={
                 isPreview
                   ? (event) => {
@@ -308,26 +384,44 @@ export function PublicProfileView({
               }
             >
               {isPreview ? (
-                linksContent
+                <div className="space-y-2">
+                  {visibleLinks.length > 0 ? (
+                    visibleLinks.map((link) => (
+                      <ProfileLinkButton key={link.id} link={link} />
+                    ))
+                  ) : (
+                    emptyLinks
+                  )}
+                </div>
               ) : (
-                <AnimatedLinks
-                  transitionEffect={
-                    theme.enable_animations
-                      ? theme.transition_effect
-                      : "none"
-                  }
-                >
-                  {linksContent}
-                </AnimatedLinks>
+                <AutoHeight>
+                  <div className="space-y-3">
+                    <AnimatePresence initial={false}>{linkItems}</AnimatePresence>
+                    {visibleLinks.length === 0 && emptyLinks}
+                    {links.length > MAX_VISIBLE_LINKS && (
+                      <button
+                        type="button"
+                        onClick={() => setShowAllLinks((value) => !value)}
+                        className="w-full rounded-2xl border border-white/25 bg-white/[0.08] px-4 py-3 text-center text-sm font-bold backdrop-blur-md transition hover:bg-white/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/45"
+                        style={{ color: "var(--ut-text-secondary)" }}
+                      >
+                        {showAllLinks
+                          ? "Mostrar menos"
+                          : `Ver todos os links (${links.length})`}
+                      </button>
+                    )}
+                  </div>
+                </AutoHeight>
               )}
             </div>
           </motion.article>
+          </ProfileCard3D>
 
-          {/* LinkWave badge */}
+          {/* LinkWave badge — z-10 keeps it above the card's 3D shadow */}
           <div
             className={`${
               isPreview ? "mt-2.5" : "mt-4"
-            } text-center`}
+            } relative z-10 text-center`}
           >
             <NextLink
               href="/"

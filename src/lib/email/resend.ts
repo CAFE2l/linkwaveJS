@@ -40,6 +40,8 @@ export async function sendEmail(input: SendEmailInput): Promise<SendEmailResult>
     return { ok: false, code: "RESEND_NOT_CONFIGURED" };
   }
 
+  const replyTo = process.env.RESEND_REPLY_TO?.trim();
+
   try {
     const { data, error } = await client.emails.send({
       from: getResendFrom(),
@@ -47,6 +49,7 @@ export async function sendEmail(input: SendEmailInput): Promise<SendEmailResult>
       subject: input.subject,
       html: input.html,
       text: input.text,
+      ...(replyTo ? { replyTo } : {}),
     });
 
     if (error) {

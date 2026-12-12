@@ -53,6 +53,8 @@ export const userThemeSchema = z.object({
   card_border_radius: z.number().min(0).max(48),
   card_shadow: z.boolean(),
   card_glass_style: z.enum(["dark", "light", "frosted", "neon"]),
+  card_3d_enabled: z.boolean(),
+  card_3d_intensity: z.enum(["low", "medium", "high"]),
   banner_style: z.enum(["glass", "dimensional", "minimal", "led", "gradient"]),
   banner_height: z.number().min(200).max(500),
   banner_fade_start: z.number().min(0).max(80),

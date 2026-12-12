@@ -6,6 +6,7 @@ import {
   Check,
   CheckCircle2,
   ExternalLink,
+  Eye,
   LayoutTemplate,
   Loader2,
   Palette,
@@ -17,6 +18,7 @@ import {
   Type,
   UserRound,
   WandSparkles,
+  X,
 } from "lucide-react";
 import { DashboardShell } from "@/components/dashboard/dashboard-shell";
 import { updateProfileAction } from "@/lib/actions/profile";
@@ -391,6 +393,104 @@ function ColorPicker({
   );
 }
 
+function PreviewParallax({ children }: { children: ReactNode }) {
+  const ref = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+
+    let raf = 0;
+    const update = () => {
+      raf = 0;
+      const max =
+        document.documentElement.scrollHeight - window.innerHeight;
+      const progress =
+        max > 0
+          ? Math.min(1, Math.max(0, window.scrollY / max))
+          : 0;
+      el.style.setProperty("--scroll-progress", progress.toFixed(4));
+    };
+    const onScroll = () => {
+      if (!raf) raf = requestAnimationFrame(update);
+    };
+    update();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("resize", onScroll, { passive: true });
+    return () => {
+      window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("resize", onScroll);
+      if (raf) cancelAnimationFrame(raf);
+    };
+  }, []);
+
+  return (
+    <div ref={ref} className="preview-parallax">
+      {children}
+    </div>
+  );
+}
+
+function PreviewPanelContent({
+  user,
+  links,
+  theme,
+  bio,
+  pulseKey,
+}: {
+  user: AppUser;
+  links: Link[];
+  theme: UserThemeConfig;
+  bio: string;
+  pulseKey: number;
+}) {
+  return (
+    <div className="glass-card-strong flex flex-col overflow-hidden p-3 sm:p-4">
+      <div className="mb-3 flex shrink-0 items-center justify-between gap-3 px-1">
+        <div className="flex items-center gap-3">
+          <span className="flex size-10 items-center justify-center rounded-2xl border border-white/80 bg-white/55 text-ocean shadow-sm backdrop-blur-xl">
+            <Smartphone size={18} />
+          </span>
+          <div>
+            <h2 className="text-base font-black text-ocean">
+              Preview da página
+            </h2>
+            <p className="text-xs font-semibold text-ocean/55">
+              Atualizado em tempo real
+            </p>
+          </div>
+        </div>
+        <span className="relative flex size-3" aria-hidden="true">
+          <span className="absolute inline-flex size-full animate-ping rounded-full bg-emerald-400 opacity-50" />
+          <span
+            key={pulseKey}
+            className="preview-pulse-dot relative inline-flex size-3 rounded-full border-2 border-white bg-emerald-500"
+          />
+        </span>
+      </div>
+
+      <PreviewParallax>
+        <div className="relative mx-auto w-full max-w-[430px] overflow-hidden rounded-[2.25rem] border border-white/80 bg-slate-950 p-1.5 shadow-[0_24px_70px_rgba(8,83,110,0.25)] ring-1 ring-cyan-950/10">
+          <div
+            className="h-[clamp(280px,calc(100dvh-13rem),680px)] overflow-y-auto overscroll-contain rounded-[1.9rem] [scrollbar-color:rgba(255,255,255,.45)_transparent] [scrollbar-width:thin]"
+            tabIndex={0}
+            aria-label="Prévia rolável da página pública"
+          >
+            <CustomizePreview
+              user={user}
+              links={links}
+              theme={theme}
+              bio={bio}
+              embedded
+            />
+          </div>
+        </div>
+      </PreviewParallax>
+    </div>
+  );
+}
+
 export function CustomizePanel({
   user,
   links,
@@ -411,12 +511,18 @@ export function CustomizePanel({
   const initializeTheme = useCustomizeStore((state) => state.initialize);
   const [saving, startSaving] = useTransition();
   const [message, setMessage] = useState<SaveMessage | null>(null);
+  const [mobilePreview, setMobilePreview] = useState(false);
+  const [previewTick, setPreviewTick] = useState(0);
 
   useEffect(() => {
     initializeTheme(
       mergeUserTheme(user.theme_json as Partial<UserThemeConfig> | null),
     );
   }, [initializeTheme, user.theme_json]);
+
+  useEffect(() => {
+    setPreviewTick((tick) => tick + 1);
+  }, [theme, profile, currentUser]);
 
   function updateTheme(partial: Partial<UserThemeConfig>) {
     patchTheme(partial);
@@ -746,6 +852,44 @@ export function CustomizePanel({
                   onChange={(checked) => updateTheme({ card_shadow: checked })}
                 />
               </div>
+
+              <div className="grid items-end gap-3 sm:grid-cols-2">
+                <SettingSwitch
+                  checked={theme.card_3d_enabled}
+                  label="Efeito 3D"
+                  description="Card com profundidade, inclinação e brilho"
+                  onChange={(checked) =>
+                    updateTheme({ card_3d_enabled: checked })
+                  }
+                />
+                {theme.card_3d_enabled && (
+                  <div>
+                    <p className="mb-2 text-xs font-bold text-ocean/60">
+                      Intensidade
+                    </p>
+                    <div className="flex gap-2">
+                      {(
+                        [
+                          ["low", "Baixa"],
+                          ["medium", "Média"],
+                          ["high", "Alta"],
+                        ] as const
+                      ).map(([value, label]) => (
+                        <Toggle
+                          key={value}
+                          selected={theme.card_3d_intensity === value}
+                          label={label}
+                          onClick={() =>
+                            updateTheme({
+                              card_3d_intensity: value,
+                            })
+                          }
+                        />
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </div>
             </div>
           </CollapsibleSection>
 
@@ -1020,50 +1164,60 @@ export function CustomizePanel({
 
         <aside
           aria-labelledby="customize-preview-title"
-          className="min-w-0 lg:sticky lg:top-24 lg:self-start"
+          className="hidden min-w-0 self-start lg:sticky lg:top-[84px] lg:block lg:max-h-[calc(100dvh-7.25rem)]"
         >
-          <div className="glass-card-strong overflow-hidden p-3 sm:p-4">
-            <div className="mb-3 flex items-center justify-between gap-3 px-1">
-              <div className="flex items-center gap-3">
-                <span className="flex size-10 items-center justify-center rounded-2xl border border-white/80 bg-white/55 text-ocean shadow-sm backdrop-blur-xl">
-                  <Smartphone size={18} />
-                </span>
-                <div>
-                  <h2
-                    id="customize-preview-title"
-                    className="text-base font-black text-ocean"
-                  >
-                    Preview da página
-                  </h2>
-                  <p className="text-xs font-semibold text-ocean/55">
-                    Atualizado em tempo real
-                  </p>
-                </div>
-              </div>
-              <span className="relative flex size-3" aria-hidden="true">
-                <span className="absolute inline-flex size-full animate-ping rounded-full bg-emerald-400 opacity-50" />
-                <span className="relative inline-flex size-3 rounded-full border-2 border-white bg-emerald-500" />
-              </span>
-            </div>
-
-            <div className="relative mx-auto w-full max-w-[430px] overflow-hidden rounded-[2.25rem] border border-white/80 bg-slate-950 p-1.5 shadow-[0_24px_70px_rgba(8,83,110,0.25)] ring-1 ring-cyan-950/10">
-              <div
-                className="max-h-[min(720px,calc(100vh-12rem))] min-h-[560px] overflow-y-auto overscroll-contain rounded-[1.9rem] [scrollbar-color:rgba(255,255,255,.45)_transparent] [scrollbar-width:thin]"
-                tabIndex={0}
-                aria-label="Prévia rolável da página pública"
-              >
-                <CustomizePreview
-                  user={currentUser}
-                  links={links}
-                  theme={theme}
-                  bio={profile.bio}
-                  embedded
-                />
-              </div>
-            </div>
-          </div>
+          <PreviewPanelContent
+            user={currentUser}
+            links={links}
+            theme={theme}
+            bio={profile.bio}
+            pulseKey={previewTick}
+          />
         </aside>
       </div>
+
+      <button
+        type="button"
+        onClick={() => setMobilePreview(true)}
+        className="glass-button fixed bottom-5 right-5 z-40 flex items-center gap-2 px-4 py-3 text-sm lg:hidden"
+        aria-haspopup="dialog"
+      >
+        <Eye size={17} />
+        Ver preview
+      </button>
+
+      {mobilePreview && (
+        <div
+          className="fixed inset-0 z-50 flex items-end bg-ocean/35 p-2 backdrop-blur-sm lg:hidden"
+          onClick={() => setMobilePreview(false)}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label="Preview da página"
+            className="max-h-[92dvh] w-full overflow-y-auto rounded-[2rem] bg-cyan-50/85 p-2 shadow-2xl"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <div className="sticky top-0 z-10 flex justify-end p-2">
+              <button
+                type="button"
+                onClick={() => setMobilePreview(false)}
+                className="flex size-10 items-center justify-center rounded-full border border-white/80 bg-white/70 text-ocean shadow-lg"
+                aria-label="Fechar preview"
+              >
+                <X size={18} />
+              </button>
+            </div>
+            <PreviewPanelContent
+              user={currentUser}
+              links={links}
+              theme={theme}
+              bio={profile.bio}
+              pulseKey={previewTick}
+            />
+          </div>
+        </div>
+      )}
     </DashboardShell>
   );
 }

@@ -365,6 +365,17 @@ export async function resetPasswordAction(
   }
 
   try {
+    const userRecord = await getAdminAuth().getUserByEmail(email);
+    const hasPasswordProvider = userRecord.providerData.some(
+      (provider) => provider.providerId === "password",
+    );
+    if (!hasPasswordProvider) {
+      console.info(
+        "resetPasswordAction: account has no password provider (Google-only), returning generic response",
+      );
+      return { ok: true, message: GENERIC_RESET_MESSAGE };
+    }
+
     const link = await getAdminAuth().generatePasswordResetLink(email, {
       url: `${getBaseUrl()}/login`,
     });

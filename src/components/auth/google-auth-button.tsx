@@ -8,23 +8,85 @@ import { useState } from "react";
 import { useAuth } from "@/contexts/AuthContext";
 import googleIcon from "/public/imgs/icons/links/Google.png";
 
+const ERROR_MESSAGES: Record<string, string> = {
+  "auth/popup-blocked":
+    "O navegador bloqueou a janela de login. Permita pop-ups para este site e tente novamente.",
+  "auth/unauthorized-domain":
+    "Este domínio não está autorizado no Firebase. Adicione-o em Authentication → Settings → Authorized domains.",
+  "auth/operation-not-allowed":
+    "O login com Google está desativado no Firebase. Ative-o em Authentication → Sign-in method.",
+  "auth/network-request-failed":
+    "Falha de rede ao falar com o Google. Verifique sua conexão e tente novamente.",
+  USER_SYNC_FAILED:
+    "Não foi possível criar sua sessão no servidor. Tente novamente em instantes.",
+  EMAIL_CONFLICT:
+    "Já existe uma conta com este e-mail. Entre com e-mail e senha para acessá-la.",
+  MISSING_EMAIL:
+    "Sua conta Google não informou um e-mail. Não é possível entrar sem e-mail.",
+};
+
+function resolveAuthError(error: unknown): string {
+  if (error instanceof Error) {
+    const withCode = error as Error & { code?: string };
+    return withCode.code ?? error.message;
+  }
+  return "AUTH_UNKNOWN_ERROR";
+}
+
+function describeAuthError(code: string): {
+  kind: "cancel" | "error";
+  message: string;
+} {
+  if (
+    code === "auth/popup-closed-by-user" ||
+    code === "auth/cancelled-popup-request"
+  ) {
+    return { kind: "cancel", message: "Login cancelado." };
+  }
+  if (code.startsWith("FIREBASE_")) {
+    return {
+      kind: "error",
+      message: `Falha ao validar seu login no Firebase (${code}). Verifique a configuração do Firebase Admin.`,
+    };
+  }
+  if (code.startsWith("SESSION_")) {
+    return {
+      kind: "error",
+      message: `Não foi possível concluir o login (${code}). Tente novamente.`,
+    };
+  }
+  return {
+    kind: "error",
+    message: ERROR_MESSAGES[code] ?? `Não foi possível concluir o login (${code}).`,
+  };
+}
+
 export function GoogleAuthButton() {
   const router = useRouter();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
   const { signInWithGoogle } = useAuth();
 
   async function handleGoogleAuth() {
     setLoading(true);
     setError(null);
+    setNotice(null);
     try {
       await signInWithGoogle();
-      router.push("/dashboard");
+      const next =
+        new URLSearchParams(window.location.search).get("next") || "/dashboard";
+      router.push(next);
       router.refresh();
     } catch (authError: unknown) {
-      const code =
-        authError instanceof Error ? authError.message : "AUTH_UNKNOWN_ERROR";
-      setError(`Não foi possível concluir o login (${code}).`);
+      const code = resolveAuthError(authError);
+      console.error("Google login failed:", code);
+      const { kind, message } = describeAuthError(code);
+      if (kind === "cancel") {
+        setNotice(message);
+      } else {
+        setError(message);
+      }
       setLoading(false);
     }
   }
@@ -51,6 +113,9 @@ export function GoogleAuthButton() {
         <p role="alert" className="mt-2 text-center text-xs font-bold text-red-600">
           {error}
         </p>
+      )}
+      {!error && notice && (
+        <p className="mt-2 text-center text-xs text-ocean/70">{notice}</p>
       )}
     </div>
   );

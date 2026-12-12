@@ -84,31 +84,47 @@ export async function POST(request: NextRequest) {
     const { getPrisma } = await import("@/lib/db/prisma");
     const prisma = getPrisma();
     const { uid, email, name: displayName } = decoded;
-    const userEmail = email ?? "";
-    await prisma.user.upsert({
-      where: { id: uid },
-      create: {
-        id: uid,
-        email: userEmail,
-        username: generateUsername(uid),
-        name: displayName ?? "",
-      },
-      update: {},
-    });
 
-    await prisma.profile.upsert({
-      where: { userId: uid },
-      create: {
-        userId: uid,
-        name: displayName ?? "",
-        username: generateUsername(uid),
-        email: userEmail,
-        active: true,
-        bio: "Minha onda de links.",
-        theme: "wave",
-        customColors: {},
-      },
-      update: {},
+    if (!email) {
+      console.error("Firebase token has no email claim; refusing to sync");
+      return NextResponse.json(
+        {
+          error: "Firebase token has no email",
+          code: "FIREBASE_TOKEN_WITHOUT_EMAIL",
+        },
+        { status: 422 },
+      );
+    }
+
+    const displayNameValue = displayName ?? "";
+    const username = generateUsername(uid);
+
+    await prisma.$transaction(async (tx) => {
+      await tx.user.upsert({
+        where: { id: uid },
+        create: {
+          id: uid,
+          email,
+          username,
+          name: displayNameValue,
+        },
+        update: {},
+      });
+
+      await tx.profile.upsert({
+        where: { userId: uid },
+        create: {
+          userId: uid,
+          name: displayNameValue,
+          username,
+          email,
+          active: true,
+          bio: "Minha onda de links.",
+          theme: "wave",
+          customColors: {},
+        },
+        update: {},
+      });
     });
   } catch (error: unknown) {
     const prismaError =
@@ -124,6 +140,22 @@ export async function POST(request: NextRequest) {
           ? prismaError.message
           : String(error),
     });
+    if (
+      prismaError.code === "P2002" &&
+      prismaError.meta !== null &&
+      typeof prismaError.meta === "object" &&
+      /email/i.test(
+        String((prismaError.meta as { target?: unknown }).target ?? ""),
+      )
+    ) {
+      // A user with this email already exists under a different uid
+      // (e.g. registered with email/password first). Never merge or 500:
+      // tell the client to sign in with the existing account instead.
+      return NextResponse.json(
+        { error: "An account with this email already exists", code: "EMAIL_CONFLICT" },
+        { status: 409 },
+      );
+    }
     return NextResponse.json(
       { error: "User database sync failed", code: "USER_SYNC_FAILED" },
       { status: 500 },

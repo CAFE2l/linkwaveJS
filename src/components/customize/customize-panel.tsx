@@ -1163,7 +1163,6 @@ export function CustomizePanel({
         </div>
 
         <aside
-          aria-labelledby="customize-preview-title"
           className="hidden min-w-0 self-start lg:sticky lg:top-[84px] lg:block lg:max-h-[calc(100dvh-7.25rem)]"
         >
           <PreviewPanelContent

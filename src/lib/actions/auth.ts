@@ -51,6 +51,32 @@ async function assertSameOrigin() {
   return true;
 }
 
+function firebaseErrorMessage(error: unknown, context: string): string {
+  const code =
+    typeof error === "object" && error !== null && "code" in error
+      ? String((error as { code: unknown }).code)
+      : "unknown";
+  console.error(`${context} failed`, { code });
+
+  switch (code) {
+    case "auth/invalid-credential":
+    case "auth/wrong-password":
+    case "auth/user-not-found":
+    case "auth/invalid-email":
+      return "Email ou senha inválidos.";
+    case "auth/user-disabled":
+      return "Esta conta foi desativada. Fale com o suporte.";
+    case "auth/too-many-requests":
+      return "Muitas tentativas. Tente novamente mais tarde.";
+    case "auth/network-request-failed":
+      return "Falha de conexão. Verifique sua internet e tente novamente.";
+    case "auth/operation-not-allowed":
+      return "Login com e-mail e senha está desabilitado no Firebase.";
+    default:
+      return "Não foi possível concluir a operação. Tente novamente.";
+  }
+}
+
 export async function loginAction(input: unknown): Promise<ActionState> {
   const parsed = loginSchema.safeParse(input);
   if (!parsed.success) {
@@ -79,8 +105,8 @@ export async function loginAction(input: unknown): Promise<ActionState> {
       path: "/",
       maxAge: 60 * 60 * 24 * 14,
     });
-  } catch {
-    return { ok: false, message: "Email ou senha inválidos." };
+  } catch (error) {
+    return { ok: false, message: firebaseErrorMessage(error, "loginAction") };
   }
 
   revalidatePath("/", "layout");
@@ -126,12 +152,34 @@ export async function registerUserAction(
   const username = normalizeUsername(parsed.data.username);
   const { password } = parsed.data;
 
-  const [existingUsername, existingProfileUsername, existingEmail] =
-    await Promise.all([
-      getPrisma().user.findFirst({ where: { username }, select: { id: true } }),
-      getPrisma().profile.findFirst({ where: { username }, select: { id: true } }),
-      getPrisma().user.findFirst({ where: { email }, select: { id: true } }),
-    ]);
+  let existingUsername, existingProfileUsername, existingEmail;
+  try {
+    [existingUsername, existingProfileUsername, existingEmail] =
+      await Promise.all([
+        getPrisma().user.findFirst({
+          where: { username },
+          select: { id: true },
+        }),
+        getPrisma().profile.findFirst({
+          where: { username },
+          select: { id: true },
+        }),
+        getPrisma().user.findFirst({
+          where: { email },
+          select: { id: true },
+        }),
+      ]);
+  } catch (error) {
+    const code =
+      typeof error === "object" && error !== null && "code" in error
+        ? String((error as { code: unknown }).code)
+        : "unknown";
+    console.error("registerUserAction lookup failed", { code });
+    return {
+      ok: false,
+      message: "Não foi possível validar seus dados agora. Tente novamente.",
+    };
+  }
 
   if (existingUsername || existingProfileUsername) {
     return { ok: false, message: "Este username já está em uso." };
@@ -237,10 +285,26 @@ export async function checkUsernameAvailabilityAction(
 
   const username = normalizeUsername(parsed.data);
 
-  const [user, profile] = await Promise.all([
-    getPrisma().user.findFirst({ where: { username }, select: { id: true } }),
-    getPrisma().profile.findFirst({ where: { username }, select: { id: true } }),
-  ]);
+  let user, profile;
+  try {
+    [user, profile] = await Promise.all([
+      getPrisma().user.findFirst({
+        where: { username },
+        select: { id: true },
+      }),
+      getPrisma().profile.findFirst({
+        where: { username },
+        select: { id: true },
+      }),
+    ]);
+  } catch (error) {
+    const code =
+      typeof error === "object" && error !== null && "code" in error
+        ? String((error as { code: unknown }).code)
+        : "unknown";
+    console.error("checkUsernameAvailabilityAction failed", { code });
+    return { ok: false, message: "Não foi possível verificar o username agora." };
+  }
 
   if (user || profile) {
     return { ok: false, message: "Este username já está em uso." };

@@ -6,6 +6,7 @@ import { ensureUserRecord } from "@/lib/db/upsert-user";
 import { ThemeProvider } from "@/components/landing/theme-provider";
 import { BlobBackground } from "@/components/landing/blob-background";
 import { listIconsAction, type IconInfo } from "@/lib/actions/icons";
+import { VerifyEmailBanner } from "@/components/dashboard/verify-email-banner";
 import type { Link } from "@prisma/client";
 import { getProfileAnalyticsSummary } from "@/lib/analytics/profile-summary";
 
@@ -64,6 +65,9 @@ export default async function DashboardPage() {
       <div className="min-h-screen landing-bg">
         <BlobBackground />
         <div className="relative z-10">
+          <div className="mx-auto max-w-6xl px-4 pt-4">
+            <VerifyEmailBanner emailVerified={authUser.email_verified === true} />
+          </div>
           <FullDashboard
             initialUser={user}
             initialLinks={links}

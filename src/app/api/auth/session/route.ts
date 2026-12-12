@@ -60,6 +60,17 @@ export async function POST(request: NextRequest) {
     const { getAdminAuth } = await import("@/lib/firebase/admin");
     const adminAuth = getAdminAuth();
     decoded = await adminAuth.verifyIdToken(idToken);
+
+    if (
+      process.env.REQUIRE_EMAIL_VERIFICATION === "true" &&
+      decoded.email_verified !== true
+    ) {
+      return NextResponse.json(
+        { error: "Email not verified", code: "EMAIL_NOT_VERIFIED" },
+        { status: 403 },
+      );
+    }
+
     const expiresIn = 60 * 60 * 24 * 5 * 1000; // 5 days
     sessionCookie = await adminAuth.createSessionCookie(idToken, {
       expiresIn,

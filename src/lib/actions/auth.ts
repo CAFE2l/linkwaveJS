@@ -6,7 +6,10 @@ import { headers, cookies } from "next/headers";
 import { getPrisma } from "@/lib/db/prisma";
 import { getAdminAuth } from "@/lib/firebase/admin";
 import { initializeApp, getApps } from "firebase/app";
-import { getAuth, signInWithEmailAndPassword, sendPasswordResetEmail } from "firebase/auth";
+import { getAuth, signInWithEmailAndPassword } from "firebase/auth";
+import { sendEmail } from "@/lib/email/resend";
+import { passwordResetEmail } from "@/lib/email/templates";
+import { checkEmailRateLimit } from "@/lib/security/email-rate-limit";
 import { getFirebaseConfig } from "@/lib/firebase/config";
 import { checkRegistrationRateLimit } from "@/lib/security/rate-limit";
 import { normalizeEmail, normalizeUsername, sanitizeText } from "@/lib/security/sanitize";
@@ -92,6 +95,18 @@ export async function loginAction(input: unknown): Promise<ActionState> {
       parsed.data.email,
       parsed.data.password,
     );
+
+    if (
+      process.env.REQUIRE_EMAIL_VERIFICATION === "true" &&
+      !userCredential.user.emailVerified
+    ) {
+      return {
+        ok: false,
+        message:
+          "Confirme seu email antes de entrar. Abra o link de verificação que enviamos no seu cadastro.",
+      };
+    }
+
     const idToken = await userCredential.user.getIdToken();
     const sessionCookie = await getAdminAuth().createSessionCookie(idToken, {
       expiresIn: 60 * 60 * 24 * 14 * 1000,
@@ -313,6 +328,9 @@ export async function checkUsernameAvailabilityAction(
   return { ok: true, message: "Username disponível." };
 }
 
+const GENERIC_RESET_MESSAGE =
+  "Enviamos as instruções para seu email. Se o email estiver cadastrado, você receberá as instruções em breve.";
+
 export async function resetPasswordAction(
   input: unknown,
 ): Promise<ActionState> {
@@ -323,22 +341,52 @@ export async function resetPasswordAction(
       message: parsed.error.issues[0]?.message ?? "Email inválido.",
     };
   }
+  const email = parsed.data.email;
 
-  try {
-    await sendPasswordResetEmail(getServerAuth(), parsed.data.email, {
-      url: `${getBaseUrl()}/reset-password`,
-    });
-  } catch {
+  const headerStore = await headers();
+  const ip = firstIp(
+    headerStore.get("x-forwarded-for") || headerStore.get("x-real-ip") || "anonymous",
+  );
+
+  const ipLimit = checkEmailRateLimit(`reset:ip:${ip}`, 5, 15 * 60 * 1000);
+  if (!ipLimit.allowed) {
     return {
       ok: false,
-      message: "Não foi possível enviar a recuperação.",
+      message: `Muitas tentativas. Tente novamente em ${Math.ceil(ipLimit.retryAfterSec / 60)} minuto(s).`,
     };
   }
 
-  return {
-    ok: true,
-    message: "Enviamos as instruções para seu email.",
-  };
+  const emailLimit = checkEmailRateLimit(`reset:email:${email}`, 3, 15 * 60 * 1000);
+  if (!emailLimit.allowed) {
+    return {
+      ok: false,
+      message: `Muitas solicitações para este email. Tente novamente em ${Math.ceil(emailLimit.retryAfterSec / 60)} minuto(s).`,
+    };
+  }
+
+  try {
+    const link = await getAdminAuth().generatePasswordResetLink(email, {
+      url: `${getBaseUrl()}/login`,
+    });
+    const template = passwordResetEmail(link);
+    const result = await sendEmail({ to: email, ...template });
+    if (!result.ok) {
+      console.error("resetPasswordAction: send failed", { code: result.code });
+    }
+  } catch (error: unknown) {
+    const code =
+      typeof error === "object" && error !== null && "code" in error
+        ? String((error as { code: unknown }).code)
+        : "unknown";
+    // Anti-enumeration: never reveal to the UI whether the account exists.
+    if (code === "auth/user-not-found") {
+      console.info("resetPasswordAction: user not found, returning generic response");
+    } else {
+      console.error("resetPasswordAction: link generation failed", { code });
+    }
+  }
+
+  return { ok: true, message: GENERIC_RESET_MESSAGE };
 }
 
 export async function logoutAction() {

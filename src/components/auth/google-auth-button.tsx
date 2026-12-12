@@ -23,6 +23,8 @@ const ERROR_MESSAGES: Record<string, string> = {
     "Já existe uma conta com este e-mail. Entre com e-mail e senha para acessá-la.",
   MISSING_EMAIL:
     "Sua conta Google não informou um e-mail. Não é possível entrar sem e-mail.",
+  EMAIL_NOT_VERIFIED:
+    "Confirme seu email antes de entrar. Abra o link de verificação enviado no seu cadastro.",
 };
 
 function resolveAuthError(error: unknown): string {

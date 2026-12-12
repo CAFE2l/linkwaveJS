@@ -144,6 +144,22 @@ export function RegisterForm() {
           return;
         }
 
+        // Best-effort: registerUserAction set the __session cookie; the
+        // endpoint verifies it server-side and emails the user's own address.
+        try {
+          const response = await fetch("/api/auth/send-verification", {
+            method: "POST",
+          });
+          if (!response.ok) {
+            const code = ((await response.json().catch(() => null)) as {
+              code?: string;
+            } | null)?.code;
+            console.error("Verification email request failed:", code ?? `HTTP_${response.status}`);
+          }
+        } catch {
+          console.error("Verification email request failed: NETWORK_ERROR");
+        }
+
         router.push(result.redirectTo ?? "/dashboard");
       });
     },

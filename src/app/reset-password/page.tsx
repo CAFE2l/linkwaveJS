@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Image from "next/image";
 import { Sparkles } from "lucide-react";
+import { NewPasswordForm } from "@/components/auth/new-password-form";
 import { ResetPasswordForm } from "@/components/shared/reset-password-form";
 import { PublicPageLayout } from "@/components/shared/public-page-layout";
 
@@ -9,7 +10,13 @@ export const metadata: Metadata = {
   description: "Receba um link seguro para redefinir sua senha no LinkWave.",
 };
 
-export default function ResetPasswordPage() {
+type Props = {
+  searchParams: Promise<{ mode?: string; oobCode?: string }>;
+};
+
+export default async function ResetPasswordPage({ searchParams }: Props) {
+  const { oobCode } = await searchParams;
+  const isResetConfirmation = Boolean(oobCode);
   return (
     <PublicPageLayout isLoggedIn={false}>
       <div className="page-container flex flex-1 flex-col justify-center pb-8 pt-24">
@@ -42,13 +49,19 @@ export default function ResetPasswordPage() {
                     priority
                   />
                 </div>
-                <h2 className="text-3xl font-black text-ocean" style={{ textShadow: "0 1px 0 rgba(255,255,255,0.8)" }}>Recuperar senha</h2>
+                <h2 className="text-3xl font-black text-ocean" style={{ textShadow: "0 1px 0 rgba(255,255,255,0.8)" }}>{isResetConfirmation ? "Definir nova senha" : "Recuperar senha"}</h2>
                 <p className="mt-2 text-sm text-ocean/70">
-                  Receba um link seguro para redefinir sua senha.
+                  {isResetConfirmation
+                    ? "Escolha uma nova senha para sua conta."
+                    : "Receba um link seguro para redefinir sua senha."}
                 </p>
               </div>
 
-              <ResetPasswordForm />
+              {isResetConfirmation ? (
+                <NewPasswordForm oobCode={oobCode!} />
+              ) : (
+                <ResetPasswordForm />
+              )}
             </div>
           </div>
         </section>

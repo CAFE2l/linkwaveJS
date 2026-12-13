@@ -44,13 +44,7 @@ export function ResetPasswordForm() {
           className="flex flex-col items-center gap-4 rounded-2xl border border-green-300/40 bg-green-400/20 px-6 py-8 text-center backdrop-blur-sm"
         >
           <CheckCircle2 className="size-10 text-green-600" />
-          <div>
-            <p className="text-sm font-bold text-green-700">{message}</p>
-            <p className="mt-1 text-xs text-ocean/60">
-              Se o email estiver cadastrado, você receberá as instruções em
-              breve.
-            </p>
-          </div>
+          <p className="text-sm font-bold text-green-700">{message}</p>
         </motion.div>
         <Link
           href="/login"

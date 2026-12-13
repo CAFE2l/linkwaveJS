@@ -377,7 +377,9 @@ export async function resetPasswordAction(
     }
 
     const link = await getAdminAuth().generatePasswordResetLink(email, {
-      url: `${getBaseUrl()}/login`,
+      // The Firebase action handler redirects here with ?oobCode=... and the
+      // client SDK consumes it in NewPasswordForm (confirmPasswordReset).
+      url: `${getBaseUrl()}/reset-password`,
     });
     const template = passwordResetEmail(link);
     const result = await sendEmail({ to: email, ...template });

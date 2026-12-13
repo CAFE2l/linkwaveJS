@@ -47,7 +47,7 @@ export default function DashboardConverted({ user, links: initialLinks, totalCli
   // icon filename candidates & progressive loader
   const specialIconNames: Record<string,string> = {
     airbnb: 'AirBnB.png',
-    github: 'GitHub.png',
+    github: 'github.png',
     linkedin: 'LinkedIn.png',
     paypal: 'PayPal.png',
     soundcloud: 'SoundCloud.png',

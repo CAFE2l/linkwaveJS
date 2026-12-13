@@ -107,3 +107,25 @@ model RegistrationRateLimit {
 
   @@map("registration_rate_limits")
 }
+
+model PasswordResetToken {
+  id        String    @id @default(uuid()) @db.Uuid
+  userId    String    @map("user_id")
+  tokenHash String    @unique @map("token_hash")
+  oobCode   String    @map("oob_code")
+  expiresAt DateTime  @map("expires_at")
+  usedAt    DateTime? @map("used_at")
+  createdAt DateTime  @default(now()) @map("created_at")
+
+  @@index([userId])
+  @@map("password_reset_tokens")
+}
+
+model PasswordResetRateLimit {
+  id        String   @id @default(uuid()) @db.Uuid
+  key       String
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@index([key, createdAt])
+  @@map("password_reset_rate_limits")
+}

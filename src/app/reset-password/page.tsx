@@ -1,9 +1,12 @@
 import type { Metadata } from "next";
 import Image from "next/image";
+import Link from "next/link";
+import { redirect } from "next/navigation";
 import { Sparkles } from "lucide-react";
 import { NewPasswordForm } from "@/components/auth/new-password-form";
 import { ResetPasswordForm } from "@/components/shared/reset-password-form";
 import { PublicPageLayout } from "@/components/shared/public-page-layout";
+import { consumePasswordResetToken } from "@/lib/security/password-reset";
 
 export const metadata: Metadata = {
   title: "Recuperar senha",
@@ -11,11 +14,24 @@ export const metadata: Metadata = {
 };
 
 type Props = {
-  searchParams: Promise<{ mode?: string; oobCode?: string }>;
+  searchParams: Promise<{ mode?: string; oobCode?: string; token?: string }>;
 };
 
 export default async function ResetPasswordPage({ searchParams }: Props) {
-  const { oobCode } = await searchParams;
+  const { oobCode, token } = await searchParams;
+
+  // Emails carry our own single-use token. Consuming it hands off the
+  // Firebase oobCode, which the client-side NewPasswordForm then uses.
+  // Invalid/expired/already-used tokens land on a clear error state.
+  let tokenError = false;
+  if (!oobCode && token) {
+    const consumed = await consumePasswordResetToken(token);
+    if (consumed) {
+      redirect(`/reset-password?oobCode=${encodeURIComponent(consumed)}`);
+    }
+    tokenError = true;
+  }
+
   const isResetConfirmation = Boolean(oobCode);
   return (
     <PublicPageLayout isLoggedIn={false}>
@@ -59,6 +75,23 @@ export default async function ResetPasswordPage({ searchParams }: Props) {
 
               {isResetConfirmation ? (
                 <NewPasswordForm oobCode={oobCode!} />
+              ) : tokenError ? (
+                <div className="space-y-5 text-center">
+                  <div className="rounded-2xl border border-amber-300/40 bg-amber-400/20 px-6 py-8 backdrop-blur-sm">
+                    <p className="text-sm font-bold text-amber-800">
+                      Este link de redefinição é inválido ou já expirou.
+                    </p>
+                    <p className="mt-2 text-sm text-amber-800/80">
+                      Solicite um novo email de recuperação para continuar.
+                    </p>
+                  </div>
+                  <Link
+                    href="/reset-password"
+                    className="block text-sm font-bold text-ocean transition hover:text-ocean-light"
+                  >
+                    Solicitar novo link →
+                  </Link>
+                </div>
               ) : (
                 <ResetPasswordForm />
               )}

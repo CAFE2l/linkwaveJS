@@ -9,7 +9,12 @@ import { initializeApp, getApps } from "firebase/app";
 import { getAuth, signInWithEmailAndPassword } from "firebase/auth";
 import { sendEmail } from "@/lib/email/resend";
 import { passwordResetEmail } from "@/lib/email/templates";
-import { checkEmailRateLimit } from "@/lib/security/email-rate-limit";
+import {
+  createPasswordResetToken,
+  hashRateLimitKey,
+  hitPasswordResetRateLimit,
+  maskEmail,
+} from "@/lib/security/password-reset";
 import { getFirebaseConfig } from "@/lib/firebase/config";
 import { checkRegistrationRateLimit } from "@/lib/security/rate-limit";
 import { normalizeEmail, normalizeUsername, sanitizeText } from "@/lib/security/sanitize";
@@ -334,6 +339,10 @@ const GENERIC_RESET_MESSAGE =
 export async function resetPasswordAction(
   input: unknown,
 ): Promise<ActionState> {
+  if (!(await assertSameOrigin())) {
+    return { ok: false, message: "Origem da requisição inválida." };
+  }
+
   const parsed = resetPasswordSchema.safeParse(input);
   if (!parsed.success) {
     return {
@@ -341,64 +350,104 @@ export async function resetPasswordAction(
       message: parsed.error.issues[0]?.message ?? "Email inválido.",
     };
   }
-  const email = parsed.data.email;
+  const email = normalizeEmail(parsed.data.email);
+  const masked = maskEmail(email);
 
   const headerStore = await headers();
   const ip = firstIp(
     headerStore.get("x-forwarded-for") || headerStore.get("x-real-ip") || "anonymous",
   );
 
-  const ipLimit = checkEmailRateLimit(`reset:ip:${ip}`, 5, 15 * 60 * 1000);
-  if (!ipLimit.allowed) {
+  // Server-side abuse guards (DB-backed, survive across serverless instances):
+  // 1 request / 60s and 5 / hour per email, 5 / hour per IP.
+  const emailBurst = await hitPasswordResetRateLimit(
+    hashRateLimitKey("email", email),
+    1,
+    60 * 1000,
+  );
+  if (!emailBurst.allowed) {
     return {
       ok: false,
-      message: `Muitas tentativas. Tente novamente em ${Math.ceil(ipLimit.retryAfterSec / 60)} minuto(s).`,
+      message: `Aguarde ${emailBurst.retryAfterSec}s antes de solicitar um novo email.`,
     };
   }
 
-  const emailLimit = checkEmailRateLimit(`reset:email:${email}`, 3, 15 * 60 * 1000);
-  if (!emailLimit.allowed) {
+  const emailHourly = await hitPasswordResetRateLimit(
+    hashRateLimitKey("email", email),
+    5,
+    60 * 60 * 1000,
+  );
+  if (!emailHourly.allowed) {
     return {
       ok: false,
-      message: `Muitas solicitações para este email. Tente novamente em ${Math.ceil(emailLimit.retryAfterSec / 60)} minuto(s).`,
+      message: `Muitas solicitações para este email. Tente novamente em ${Math.ceil(emailHourly.retryAfterSec / 60)} minuto(s).`,
     };
   }
 
+  const ipHourly = await hitPasswordResetRateLimit(
+    hashRateLimitKey("ip", ip),
+    5,
+    60 * 60 * 1000,
+  );
+  if (!ipHourly.allowed) {
+    return {
+      ok: false,
+      message: `Muitas tentativas. Tente novamente em ${Math.ceil(ipHourly.retryAfterSec / 60)} minuto(s).`,
+    };
+  }
+
+  // Every step is logged server-side with a masked address so delivery
+  // problems are diagnosable in Vercel logs without leaking the full email.
+  let outcome = "user_not_found";
   try {
-    const userRecord = await getAdminAuth().getUserByEmail(email);
-    const hasPasswordProvider = userRecord.providerData.some(
-      (provider) => provider.providerId === "password",
-    );
-    if (!hasPasswordProvider) {
-      console.info(
-        "resetPasswordAction: account has no password provider (Google-only), returning generic response",
-      );
-      return { ok: true, message: GENERIC_RESET_MESSAGE };
-    }
-
-    const link = await getAdminAuth().generatePasswordResetLink(email, {
-      // The Firebase action handler redirects here with ?oobCode=... and the
-      // client SDK consumes it in NewPasswordForm (confirmPasswordReset).
-      url: `${getBaseUrl()}/reset-password`,
+    const user = await getPrisma().user.findFirst({
+      where: { email },
+      select: { id: true },
     });
-    const template = passwordResetEmail(link);
-    const result = await sendEmail({ to: email, ...template });
-    if (!result.ok) {
-      console.error("resetPasswordAction: send failed", { code: result.code });
+
+    if (user) {
+      const userRecord = await getAdminAuth().getUser(user.id);
+      const hasPasswordProvider = userRecord.providerData.some(
+        (provider) => provider.providerId === "password",
+      );
+
+      if (hasPasswordProvider) {
+        const link = await getAdminAuth().generatePasswordResetLink(email, {
+          url: `${getBaseUrl()}/reset-password`,
+        });
+        const oobCode = new URL(link).searchParams.get("oobCode");
+
+        if (oobCode) {
+          const created = await createPasswordResetToken(user.id, oobCode);
+          if ("token" in created) {
+            // The emailed link carries ONLY our token. Clicking it consumes
+            // the token server-side and hands off the oobCode, so old emails
+            // stop working the moment a new one is requested.
+            const resetLink = `${getBaseUrl()}/reset-password?token=${created.token}`;
+            const template = passwordResetEmail(resetLink);
+            const result = await sendEmail({ to: email, ...template });
+            outcome = result.ok ? "sent" : `send_failed:${result.code}`;
+          } else {
+            outcome = "token_create_failed";
+          }
+        } else {
+          outcome = "missing_oob_code";
+        }
+      } else {
+        outcome = "no_password_provider";
+      }
     }
   } catch (error: unknown) {
     const code =
       typeof error === "object" && error !== null && "code" in error
         ? String((error as { code: unknown }).code)
         : "unknown";
-    // Anti-enumeration: never reveal to the UI whether the account exists.
-    if (code === "auth/user-not-found") {
-      console.info("resetPasswordAction: user not found, returning generic response");
-    } else {
-      console.error("resetPasswordAction: link generation failed", { code });
-    }
+    outcome = `error:${code}`;
   }
 
+  console.info("resetPasswordAction outcome", { outcome, email: masked });
+
+  // Anti-enumeration: the client always sees the same generic response.
   return { ok: true, message: GENERIC_RESET_MESSAGE };
 }
 

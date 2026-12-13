@@ -114,7 +114,7 @@ export function passwordResetEmail(link: string): EmailTemplate {
          "Recebemos uma solicitação para redefinir a senha da sua conta LinkWave. Clique no botão abaixo para escolher uma nova senha.",
          link,
          "Redefinir senha",
-         "Este link expira em 1 hora. Se você não solicitou a redefinição, pode ignorar este email com segurança.",
+         "Este link expira em 55 minutos. Se você não solicitou a redefinição, pode ignorar este email com segurança.",
        )}`,
     ),
     text: [
@@ -126,7 +126,7 @@ export function passwordResetEmail(link: string): EmailTemplate {
       "Abra o link abaixo para escolher uma nova senha:",
       link,
       "",
-      "Este link expira em 1 hora.",
+      "Este link expira em 55 minutos.",
       "Se você não solicitou a redefinição, pode ignorar este email com segurança.",
     ].join("\n"),
   };

@@ -142,16 +142,6 @@ export function PublicProfileView({
     return [...first, ...pinnedRest];
   }, [links, showAllLinks, isPreview]);
   const pinnedLinks = links.filter((link) => link.pinned).slice(0, 5);
-  const d3 = theme.card_3d_enabled;
-  // Inner elements share the card tilt through --px/--py; `drift` gives each
-  // one its own parallax speed (banner moves more, links less).
-  const depth = (z: number, drift = 0.35) =>
-    d3
-      ? ({
-          transform: `translate3d(calc(var(--px, 0) * var(--ut3d-ds, 0) * ${(z * drift).toFixed(1)}px), calc(var(--py, 0) * var(--ut3d-ds, 0) * ${(z * drift * 0.7).toFixed(1)}px), ${z}px)`,
-          transformStyle: "preserve-3d",
-        } as const)
-      : undefined;
 
   useEffect(() => {
     if (isPreview) return;
@@ -180,8 +170,10 @@ export function PublicProfileView({
     <motion.div
       key={link.id}
       layout
-      initial={{ opacity: 0, y: 18, z: -40 }}
-      animate={{ opacity: 1, y: 0, z: 0 }}
+      // Only transform/opacity here: a translateZ on the items creates a 3D
+      // rendering context that breaks click hit-testing inside the card.
+      initial={{ opacity: 0, y: 18 }}
+      animate={{ opacity: 1, y: 0 }}
       exit={{
         opacity: 0,
         y: -10,
@@ -255,11 +247,10 @@ export function PublicProfileView({
               WebkitBackdropFilter:
                 "blur(min(var(--ut-card-blur, 14px), 18px)) saturate(165%)",
               borderColor: "rgba(255,255,255,0.16)",
-              transformStyle: d3 ? "preserve-3d" : undefined,
             }}
           >
             {/* Banner */}
-            <div style={depth(14, 0.9)}>
+            <div>
               <ProfileBanner
                 bannerUrl={user.banner_url}
                 username={user.username}
@@ -279,9 +270,8 @@ export function PublicProfileView({
                     ? "-mt-10 px-2"
                     : "-mt-12 px-3"
               }`}
-              style={depth(30)}
             >
-              <div style={depth(20)}>
+              <div>
                 <ProfileAvatar
                   avatarUrl={user.avatar_url}
                   name={user.name || user.username}
@@ -373,7 +363,6 @@ export function PublicProfileView({
               className={`${
                 isPreview ? "space-y-2 px-1 pb-1" : "px-2 pb-2 sm:px-3"
               }`}
-              style={depth(18)}
               onClickCapture={
                 isPreview
                   ? (event) => {

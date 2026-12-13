@@ -76,6 +76,31 @@ const CARD_3D_CSS = `
     .ut3d-stars { display: none; }
   }
 
+  /* Idle sway: pure CSS animation on the compositor — no per-frame JS writes,
+     so the card never triggers style recalc while it drifts. Only runs on
+     devices with a fine pointer; touch devices get a still card. */
+  @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+    .ut3d-idle .ut3d-tilt {
+      animation: ut3d-idle 9s ease-in-out infinite;
+    }
+    /* Keep the card still while the visitor is steering it with the pointer. */
+    .ut3d-idle.ut3d-live .ut3d-tilt {
+      animation: none;
+    }
+  }
+  @keyframes ut3d-idle {
+    0%, 100% {
+      transform: perspective(1100px)
+        rotateX(calc(var(--ut3d-idle-x, 0.5) * 1deg))
+        rotateY(calc(var(--ut3d-idle-y, 1) * -1deg));
+    }
+    50% {
+      transform: perspective(1100px)
+        rotateX(calc(var(--ut3d-idle-x, 0.5) * -1deg))
+        rotateY(calc(var(--ut3d-idle-y, 1) * 1deg));
+    }
+  }
+
   .ut3d-shadow {
     position: absolute;
     inset: 6% -6% -4%;
@@ -117,26 +142,6 @@ const CARD_3D_CSS = `
     transform: translateZ(50px);
   }
 
-  @media (hover: none) and (prefers-reduced-motion: no-preference) {
-    .ut3d-tilt {
-      transition: none;
-      animation: ut3d-float 6s ease-in-out infinite;
-    }
-  }
-  @keyframes ut3d-float {
-    0%, 100% {
-      transform: perspective(1100px)
-        rotateX(calc(var(--py, 0) * var(--ut3d-tilt, 7) * -2 * 1deg))
-        rotateY(calc(var(--px, 0) * var(--ut3d-tilt, 7) * 2 * 1deg))
-        translateY(0);
-    }
-    50% {
-      transform: perspective(1100px)
-        rotateX(calc(var(--py, 0) * var(--ut3d-tilt, 7) * -2 * 1deg))
-        rotateY(calc(var(--px, 0) * var(--ut3d-tilt, 7) * 2 * 1deg))
-        translateY(-8px);
-    }
-  }
   @media (prefers-reduced-motion: reduce) {
     .ut3d-tilt {
       transform: none !important;
@@ -168,23 +173,31 @@ export function ProfileCard3D({
     if (!enabled || !wrap || !tilt) return;
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
 
+    // Touch devices get no tilt at all: no pointer-precise hover, and an
+    // always-running 3D animation there costs battery for no benefit.
     const finePointer = window.matchMedia("(hover: hover) and (pointer: fine)").matches;
+    if (!finePointer) return;
 
     let rect = wrap.getBoundingClientRect();
     let moveRaf = 0;
-    let swayRaf = 0;
-    let progress = 0;
     let hovered = false;
     let inView = true;
-    let tabVisible = !document.hidden;
-    let latestEvent: PointerEvent | null = null;
     let liveClass = false;
+    let idleClass = false;
     let liveTimeout: ReturnType<typeof setTimeout> | undefined;
 
     const setLive = (active: boolean) => {
       if (active === liveClass) return;
       liveClass = active;
       wrap.classList.toggle("ut3d-live", active);
+    };
+
+    // Idle sway only while the card is on screen and not being hovered.
+    const syncIdle = () => {
+      const active = inView && !hovered;
+      if (active === idleClass) return;
+      idleClass = active;
+      wrap.classList.toggle("ut3d-idle", active);
     };
 
     // Cached rect + tall-card scaling: a taller card tilts and drifts less.
@@ -205,18 +218,9 @@ export function ProfileCard3D({
       tilt.style.setProperty("--py", py.toFixed(4));
     };
 
-    const sway = () => {
-      swayRaf = requestAnimationFrame(sway);
-      const animating = tabVisible && inView && !(finePointer && hovered);
-      setLive(animating);
-      if (!animating) return;
-      progress += 0.004;
-      applyPoint(Math.sin(progress) * 0.35, Math.cos(progress * 0.8) * 0.16);
-    };
-    swayRaf = requestAnimationFrame(sway);
+    let latestEvent: PointerEvent | null = null;
 
     const onMove = (event: PointerEvent) => {
-      if (!finePointer) return;
       latestEvent = event;
       if (moveRaf) return;
       moveRaf = requestAnimationFrame(() => {
@@ -238,6 +242,7 @@ export function ProfileCard3D({
     const onEnter = () => {
       hovered = true;
       setLive(true);
+      syncIdle();
       if (liveTimeout) {
         clearTimeout(liveTimeout);
         liveTimeout = undefined;
@@ -247,8 +252,10 @@ export function ProfileCard3D({
       hovered = false;
       tilt.style.transition = "transform 0.6s cubic-bezier(0.22, 1, 0.36, 1)";
       applyPoint(0, 0);
+      syncIdle();
       liveTimeout = setTimeout(() => {
         tilt.style.transition = "";
+        setLive(false);
         liveTimeout = undefined;
       }, 650);
     };
@@ -257,12 +264,9 @@ export function ProfileCard3D({
       rect = wrap.getBoundingClientRect();
     };
 
-    const onVisibility = () => {
-      tabVisible = !document.hidden;
-    };
-
     const observer = new IntersectionObserver((entries) => {
       inView = entries[0]?.isIntersecting ?? true;
+      syncIdle();
     });
     observer.observe(wrap);
     const resizeObserver = new ResizeObserver(measure);
@@ -273,10 +277,8 @@ export function ProfileCard3D({
     wrap.addEventListener("pointerleave", onLeave);
     window.addEventListener("scroll", refreshRect, { passive: true, capture: true });
     window.addEventListener("resize", measure);
-    document.addEventListener("visibilitychange", onVisibility);
 
     return () => {
-      cancelAnimationFrame(swayRaf);
       if (moveRaf) cancelAnimationFrame(moveRaf);
       if (liveTimeout) clearTimeout(liveTimeout);
       observer.disconnect();
@@ -286,8 +288,8 @@ export function ProfileCard3D({
       wrap.removeEventListener("pointerleave", onLeave);
       window.removeEventListener("scroll", refreshRect, { capture: true });
       window.removeEventListener("resize", measure);
-      document.removeEventListener("visibilitychange", onVisibility);
       setLive(false);
+      wrap.classList.remove("ut3d-idle");
     };
   }, [enabled, intensity.rotate, intensity.depth]);
 
@@ -309,6 +311,9 @@ export function ProfileCard3D({
             transformStyle: "preserve-3d",
             "--ut3d-glare-o": String(intensity.glare * 0.6),
             "--ut3d-shadow-o": String(intensity.shadow * 0.6),
+            // Idle sway amplitude, scaled by the "Intensidade" setting.
+            "--ut3d-idle-x": (intensity.rotate * 0.07).toFixed(2),
+            "--ut3d-idle-y": (intensity.rotate * 0.14).toFixed(2),
           } as React.CSSProperties
         }
       >

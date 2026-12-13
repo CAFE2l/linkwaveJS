@@ -83,7 +83,9 @@ body {
   padding: 0;
   background: var(--page-background);
   background-color: #78d4f0;
-  overflow-x: hidden;
+  /* clip (not hidden): `hidden` would turn the body into a scroll container
+     and silently break every position: sticky descendant. */
+  overflow-x: clip;
 }
 
 html {

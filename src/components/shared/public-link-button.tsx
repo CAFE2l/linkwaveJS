@@ -72,7 +72,7 @@ export function PublicLinkButton({ link }: { link: Link }) {
     <motion.a
       href={link.url}
       target="_blank"
-      rel="noreferrer"
+      rel="noopener noreferrer"
       onClick={trackClick}
       data-hover={theme?.link_hover_effect ?? "lift"}
       data-glow={theme?.button_glow || theme?.link_style === "led" ? "true" : "false"}

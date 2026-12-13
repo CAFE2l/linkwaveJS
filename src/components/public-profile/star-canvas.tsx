@@ -9,6 +9,18 @@ export function StarCanvas() {
     const canvas = canvasRef.current;
     if (!canvas) return;
 
+    // Mobile-first: the starfield is a desktop garnish. On touch devices,
+    // narrow screens and reduced-motion users it costs battery and frame
+    // budget for no benefit, so don't even start the rAF loop.
+    const finePointer = window.matchMedia(
+      "(hover: hover) and (pointer: fine)",
+    ).matches;
+    const wideEnough = window.innerWidth >= 768;
+    const reducedMotion = window.matchMedia(
+      "(prefers-reduced-motion: reduce)",
+    ).matches;
+    if (!finePointer || !wideEnough || reducedMotion) return;
+
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
 
@@ -61,6 +73,11 @@ export function StarCanvas() {
     }
 
     function draw() {
+      // Pause the loop while the tab is hidden — no point burning frames.
+      if (document.hidden) {
+        rafId = requestAnimationFrame(draw);
+        return;
+      }
       ctx!.clearRect(0, 0, W, H);
       t += 0.016;
 
@@ -93,12 +110,14 @@ export function StarCanvas() {
       rafId = requestAnimationFrame(draw);
     }
 
+    const starCount = () => Math.min(300, Math.max(120, Math.floor(W / 6)));
+
     resize();
-    mkStars(300);
+    mkStars(starCount());
     scheduleShooter();
     draw();
 
-    const onResize = () => { resize(); mkStars(300); };
+    const onResize = () => { resize(); mkStars(starCount()); };
     window.addEventListener("resize", onResize);
 
     return () => {

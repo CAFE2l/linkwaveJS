@@ -2,7 +2,6 @@
 
 import { ArrowUpRight, Link as LinkIcon } from "lucide-react";
 import Image from "next/image";
-import { motion } from "framer-motion";
 import { CustomLinkIcon } from "@/components/shared/custom-link-icon";
 import { useThemeContext } from "@/hooks/use-theme-context";
 import { getIconFromUrl } from "@/lib/utils/url-to-icon";
@@ -69,7 +68,7 @@ export function PublicLinkButton({ link }: { link: Link }) {
   }
 
   return (
-    <motion.a
+    <a
       href={link.url}
       target="_blank"
       rel="noopener noreferrer"
@@ -77,11 +76,10 @@ export function PublicLinkButton({ link }: { link: Link }) {
       data-hover={theme?.link_hover_effect ?? "lift"}
       data-glow={theme?.button_glow || theme?.link_style === "led" ? "true" : "false"}
       className="ut-link-hover group relative flex min-h-[4.25rem] items-center gap-3 overflow-hidden border px-4 py-3 text-left backdrop-blur-lg hover:border-white/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/45"
-      animate={{
-        borderRadius: theme?.link_style === "pill" ? 999 : theme?.link_style === "rounded" ? 14 : 20,
-      }}
-      transition={{ duration: 0.2, ease: "easeOut" }}
       style={{
+        borderRadius:
+          theme?.link_style === "pill" ? 999 : theme?.link_style === "rounded" ? 14 : 20,
+        transition: "border-radius 0.2s ease-out",
         color: "var(--ut-text-primary, #0b1829)",
         borderColor: "var(--ut-link-border, rgba(255,255,255,.12))",
         background: "var(--ut-link-bg, rgba(20,30,50,.18))",
@@ -124,6 +122,6 @@ export function PublicLinkButton({ link }: { link: Link }) {
           color: "var(--ut-btn-bg, #0ea5e9)",
         }}
       />
-    </motion.a>
+    </a>
   );
 }

@@ -2,7 +2,6 @@
 
 import Image from "next/image";
 import NextLink from "next/link";
-import { motion, AnimatePresence } from "framer-motion";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Link2 } from "lucide-react";
 import { BackgroundLayer } from "@/components/public-profile/background-layer";
@@ -166,24 +165,20 @@ export function PublicProfileView({
     </div>
   );
 
-  const linkItems = visibleLinks.map((link) => (
-    <motion.div
+  // CSS-only entrance: the ut-slideUp keyframes are emitted by
+  // ThemeProviderShell, so no animation library is needed on this page.
+  const linkItems = visibleLinks.map((link, index) => (
+    <div
       key={link.id}
-      layout
-      // Only transform/opacity here: a translateZ on the items creates a 3D
-      // rendering context that breaks click hit-testing inside the card.
-      initial={{ opacity: 0, y: 18 }}
-      animate={{ opacity: 1, y: 0 }}
-      exit={{
-        opacity: 0,
-        y: -10,
-        scale: 0.97,
-        transition: { duration: 0.18, ease: "easeIn" },
+      className="motion-reduce:animate-none"
+      style={{
+        animation: `ut-slideUp 0.5s cubic-bezier(0.22, 1, 0.36, 1) ${
+          index * 0.05
+        }s both`,
       }}
-      transition={{ duration: 0.32, ease: [0.22, 1, 0.36, 1] }}
     >
       <ProfileLinkButton link={link} />
-    </motion.div>
+    </div>
   ));
 
   return (
@@ -199,7 +194,7 @@ export function PublicProfileView({
         {/* Nebula overlay for galaxy theme */}
         {isGalaxy && (
           <div className="pointer-events-none absolute inset-0 z-0 overflow-hidden">
-            <div className="absolute -inset-[25%] animate-[ut-nebulaMove_35s_ease_infinite] bg-[radial-gradient(ellipse_at_20%_35%,rgba(30,90,220,0.28),transparent_48%),radial-gradient(ellipse_at_78%_62%,rgba(20,65,190,0.22),transparent_46%),radial-gradient(ellipse_at_50%_90%,rgba(35,130,255,0.14),transparent_42%)] blur-3xl" />
+            <div className="ut-nebula absolute -inset-[25%] animate-[ut-nebulaMove_35s_ease_infinite] bg-[radial-gradient(ellipse_at_20%_35%,rgba(30,90,220,0.28),transparent_48%),radial-gradient(ellipse_at_78%_62%,rgba(20,65,190,0.22),transparent_46%),radial-gradient(ellipse_at_50%_90%,rgba(35,130,255,0.14),transparent_42%)] blur-3xl" />
           </div>
         )}
 
@@ -225,21 +220,18 @@ export function PublicProfileView({
         >
           {/* Premium card */}
           <ProfileCard3D theme={theme}>
-          <motion.article
+          <article
             className={`relative overflow-hidden border ${
               isPreview ? "rounded-[1.75rem] p-2.5" : "rounded-[2rem] p-3 sm:p-4"
             }`}
-            animate={{
-              borderRadius: theme.card_border_radius,
-              boxShadow:
-                theme.card_shadow
-                  ? `0 28px 80px rgba(0,0,0,0.3), 0 0 32px ${theme.link_glow_color}33`
-                  : isGalaxy && theme.enable_led_glow
-                    ? `0 24px 70px rgba(0,0,0,0.34), 0 0 30px ${theme.link_glow_color}22`
-                    : "0 18px 50px rgba(0,0,0,0.16)",
-            }}
-            transition={{ duration: 0.2, ease: "easeOut" }}
             style={{
+              borderRadius: theme.card_border_radius,
+              boxShadow: theme.card_shadow
+                ? `0 28px 80px rgba(0,0,0,0.3), 0 0 32px ${theme.link_glow_color}33`
+                : isGalaxy && theme.enable_led_glow
+                  ? `0 24px 70px rgba(0,0,0,0.34), 0 0 30px ${theme.link_glow_color}22`
+                  : "0 18px 50px rgba(0,0,0,0.16)",
+              transition: "border-radius 0.25s ease-out, box-shadow 0.25s ease-out",
               background:
                 "color-mix(in srgb, var(--ut-card-glass-bg, rgba(255,255,255,0.08)) 72%, transparent)",
               backdropFilter:
@@ -385,7 +377,7 @@ export function PublicProfileView({
               ) : (
                 <AutoHeight>
                   <div className="space-y-3">
-                    <AnimatePresence initial={false}>{linkItems}</AnimatePresence>
+                    {linkItems}
                     {visibleLinks.length === 0 && emptyLinks}
                     {links.length > MAX_VISIBLE_LINKS && (
                       <button
@@ -403,7 +395,7 @@ export function PublicProfileView({
                 </AutoHeight>
               )}
             </div>
-          </motion.article>
+          </article>
           </ProfileCard3D>
 
           {/* LinkWave badge — z-10 keeps it above the card's 3D shadow */}
